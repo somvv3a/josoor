@@ -1,11 +1,11 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-2247';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2247';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2247';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-2247';
-import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2247';
-import { loadClips, clipUrl } from './clips.js?v=20261223-2247';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2247';
+import { SIGNS } from './signs.js?v=20261223-2305';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2305';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2305';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-2305';
+import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2305';
+import { loadClips, clipUrl } from './clips.js?v=20261223-2305';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2305';
 
 const $ = (id) => document.getElementById(id);
 
@@ -648,8 +648,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-2247');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl_forest_small.bin?v=20261223-2247');
+    const esl = await import('./esl.js?v=20261223-2305');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl_forest_small.bin?v=20261223-2305');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
