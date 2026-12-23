@@ -1,12 +1,12 @@
-// جسور — الشخصية: رسم SVG ثنائي الأبعاد (شعر بني بقصة بوب وغرة مايلة، جاكيت جينز فوق تي شيرت أبيض،
+// تواصل — الشخصية: رسم SVG ثنائي الأبعاد (شعر أسود بقصة بوب وغرة مايلة، بشرة مصرية دافية، جاكيت جينز فوق تي شيرت أبيض،
 // بنطلون غامق، سنيكرز أبيض). نفس الواجهة اللي app.js بيستخدمها:
 // ANIMATIONS + animationDuration + createAvatar(el). مفيش أي ملف موديل خارجي.
 
-const SKIN = '#f2caa6';
-const SKIN_DARK = '#e0b28d';
-const HAIR = '#6b4327';
-const HAIR_LIGHT = '#7f5133';
-const HAIR_DARK = '#4e2f1c';
+const SKIN = '#d79a6b';
+const SKIN_DARK = '#b8794c';
+const HAIR = '#211b18';
+const HAIR_LIGHT = '#3b302c';
+const HAIR_DARK = '#100d0c';
 const JEANS = '#2b3a55';
 const JEANS_LIGHT = '#3a4d6d';
 const SHOE = '#f8fafc';
@@ -393,7 +393,7 @@ function armMarkup(side) {
 }
 
 const CHARACTER = `
-<svg viewBox="0 0 240 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" role="img" aria-label="شخصية جسور">
+<svg viewBox="0 0 240 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" role="img" aria-label="شخصية تواصل">
   <defs>
     <linearGradient id="jkt" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#4c7ec6"/>
@@ -404,8 +404,8 @@ const CHARACTER = `
       <stop offset="1" stop-color="${HAIR}"/>
     </linearGradient>
     <radialGradient id="blushg" cx="50%" cy="50%" r="50%">
-      <stop offset="0" stop-color="#ef9d8d" stop-opacity=".5"/>
-      <stop offset="1" stop-color="#ef9d8d" stop-opacity="0"/>
+      <stop offset="0" stop-color="#d97a5f" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#d97a5f" stop-opacity="0"/>
     </radialGradient>
   </defs>
   <style>
@@ -476,15 +476,15 @@ const CHARACTER = `
     <path d="M92 72 C104 60 122 56 136 62 C124 62 108 68 98 80 C94 86 92 92 92 98 C89 90 89 80 92 72 Z" fill="${HAIR_DARK}" opacity=".3"/>
     <!-- حواجب -->
     <g class="brows">
-      <path d="M99 90 q7 -5 15 -1" fill="none" stroke="${HAIR_DARK}" stroke-width="3.4" stroke-linecap="round"/>
-      <path d="M126 89 q8 -4 15 1" fill="none" stroke="${HAIR_DARK}" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M99 90 q7 -5 15 -1" fill="none" stroke="${HAIR_DARK}" stroke-width="4" stroke-linecap="round"/>
+      <path d="M126 89 q8 -4 15 1" fill="none" stroke="${HAIR_DARK}" stroke-width="4" stroke-linecap="round"/>
     </g>
     <!-- عيون -->
     <g class="eyes">
       <ellipse cx="106" cy="104" rx="8.8" ry="9.8" fill="#fff"/>
       <ellipse cx="134" cy="104" rx="8.8" ry="9.8" fill="#fff"/>
-      <circle cx="106" cy="105" r="5.3" fill="#4a3626"/>
-      <circle cx="134" cy="105" r="5.3" fill="#4a3626"/>
+      <circle cx="106" cy="105" r="5.3" fill="#3a2113"/>
+      <circle cx="134" cy="105" r="5.3" fill="#3a2113"/>
       <circle cx="106" cy="105" r="2.4" fill="#221812"/>
       <circle cx="134" cy="105" r="2.4" fill="#221812"/>
       <circle cx="108.3" cy="102.3" r="1.8" fill="#fff"/>
@@ -494,9 +494,10 @@ const CHARACTER = `
     <ellipse cx="97" cy="121" rx="10" ry="7" fill="url(#blushg)"/>
     <ellipse cx="143" cy="121" rx="10" ry="7" fill="url(#blushg)"/>
     <!-- مناخير -->
-    <path d="M120 111 q3 6 -1 8" fill="none" stroke="${SKIN_DARK}" stroke-width="2" stroke-linecap="round"/>
+    <path d="M113 112 q4 8 7 8 q4 0 7 -8" fill="none" stroke="${SKIN_DARK}" stroke-width="2.2" stroke-linecap="round"/>
     <!-- بق -->
-    <path d="M112 128 q8 9 16 0" fill="none" stroke="#b4573f" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M110 127 q5 -3 10 0 q5 -3 10 0 q-4 10 -10 10 q-6 0 -10 -10 z" fill="#a8523c"/>
+    <path d="M112 127 q8 2 16 0" fill="none" stroke="#8e4231" stroke-width="1.1" stroke-linecap="round"/>
   </g>
 </svg>`;
 
