@@ -241,7 +241,17 @@ export async function createSignSession({ video, onStatus, onSign, onNear, onTic
       return;
     }
     const cover = coverageOf(pr, hr);
-    frames.push({ v: frameVector(pr, hr), c: cover, n: normaliseFrame(pr.landmarks?.[0] || [], hr.landmarks || [], false) });
+    const handBox = (() => {
+      const hs = (hr && hr.landmarks) || [];
+      if (!hs.length) return null;
+      let x0 = 1, y0 = 1, x1 = 0, y1 = 0;
+      for (const h of hs) for (const p of h) {
+        if (p.x < x0) x0 = p.x; if (p.x > x1) x1 = p.x;
+        if (p.y < y0) y0 = p.y; if (p.y > y1) y1 = p.y;
+      }
+      return { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0 };
+    })();
+    frames.push({ v: frameVector(pr, hr), c: cover, hb: handBox, n: normaliseFrame(pr.landmarks?.[0] || [], hr.landmarks || [], false) });
     onTick?.({ frames: frames.length, cover, left: Math.max(0, WINDOW_MS - (ts - windowStart)) });
     if (ts - windowStart < WINDOW_MS) return;
 
@@ -254,11 +264,22 @@ export async function createSignSession({ video, onStatus, onSign, onNear, onTic
       const resolve = pendingRecord;
       pendingRecord = null;
       const n2 = captured.length || 1;
+      const boxes = captured.map((f) => f.hb).filter(Boolean);
+      const inFrame = boxes.filter((b) => b.x0 > 0.02 && b.y0 > 0.02 && b.x1 < 0.98 && b.y1 < 0.98).length;
+      const sizes = boxes.map((b) => Math.max(b.w, b.h)).sort((a, b) => a - b);
+      const median = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
       const cov = {
         shoulders: captured.filter((f) => f.c.shoulders).length / n2,
         hands: captured.filter((f) => f.c.hands > 0).length / n2,
+        handInFrame: inFrame / n2,
+        handSize: median,
       };
-      cov.ok = cov.shoulders >= 0.6 && cov.hands >= 0.5;
+      cov.reason = cov.shoulders < 0.6 ? 'shoulders'
+        : cov.hands < 0.5 ? 'nohands'
+        : cov.handInFrame < 0.6 ? 'edge'
+        : median < 0.08 ? 'far'
+        : null;
+      cov.ok = cov.reason === null;
       resolve({ chunks: chunkMeans(captured.map((f) => f.v)), coverage: cov });
       return;
     }
@@ -269,9 +290,17 @@ export async function createSignSession({ video, onStatus, onSign, onNear, onTic
     const n = captured.length || 1;
     const poseFrac = captured.filter((f) => f.n).length / n;
     const handFrac = captured.filter((f) => f.c.hands > 0).length / n;
+    const boxes = captured.map((f) => f.hb).filter(Boolean);
+    const inFrame = boxes.filter((b) => b.x0 > 0.02 && b.y0 > 0.02 && b.x1 < 0.98 && b.y1 < 0.98).length;
+    const handInFrame = boxes.length ? inFrame / n : 0;
     if (poseFrac < 0.5 || handFrac < 0.2) {
       onCoverage?.({ shoulders: poseFrac, hands: handFrac, ok: false });
       onStatus?.('قرّب إيدك شوية وخلّي كتفك وإيديك في الكادر.');
+      return;
+    }
+    if (handInFrame < 0.5) {
+      onCoverage?.({ shoulders: poseFrac, hands: handFrac, ok: false });
+      onStatus?.('إيدك طالعة بره الكادر — خلّي كفك كله باين قدام الكاميرا.');
       return;
     }
     onCoverage?.({ shoulders: poseFrac, hands: handFrac, ok: true });

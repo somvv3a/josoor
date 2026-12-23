@@ -1,11 +1,11 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-2307';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2307';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2307';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-2307';
-import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2307';
-import { loadClips, clipUrl } from './clips.js?v=20261223-2307';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2307';
+import { SIGNS } from './signs.js?v=20261223-2308';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2308';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2308';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-2308';
+import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2308';
+import { loadClips, clipUrl } from './clips.js?v=20261223-2308';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2308';
 
 const $ = (id) => document.getElementById(id);
 
@@ -648,8 +648,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-2307');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl_forest_small.bin?v=20261223-2307');
+    const esl = await import('./esl.js?v=20261223-2308');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl_forest_small.bin?v=20261223-2308');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -897,7 +897,12 @@ async function teachSign(row, label) {
       teachHint.textContent = `إشير دلوقتي — عيّنة ${i} من ٣`;
       const rec = await eslSession.record();
       if (!rec.coverage.ok) {
-        teachHint.textContent = 'مش شايف إيديك. ابعد الموبايل وبيّن إيديك، وهنعيد العيّنة.';
+        const why = rec.coverage.reason;
+        teachHint.textContent =
+          why === 'edge' ? 'إيدك طالعة بره الكادر — خلّي كفك كله باين جوّه الإطار، وهنعيد العيّنة.'
+          : why === 'far' ? 'إيدك بعيدة عن الكاميرا — قرّب شوية، وهنعيد العيّنة.'
+          : why === 'nohands' ? 'مش شايف إيديك — بيّن كفك للكاميرا، وهنعيد العيّنة.'
+          : 'كتفك مش باين — ابعد الموبايل شوية، وهنعيد العيّنة.';
         i -= 1;
         await wait(1400);
         continue;
