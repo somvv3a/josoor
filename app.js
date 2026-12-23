@@ -1,11 +1,11 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-2305';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2305';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2305';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-2305';
-import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2305';
-import { loadClips, clipUrl } from './clips.js?v=20261223-2305';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2305';
+import { SIGNS } from './signs.js?v=20261223-2307';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2307';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2307';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-2307';
+import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2307';
+import { loadClips, clipUrl } from './clips.js?v=20261223-2307';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2307';
 
 const $ = (id) => document.getElementById(id);
 
@@ -648,12 +648,13 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-2305');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl_forest_small.bin?v=20261223-2305');
+    const esl = await import('./esl.js?v=20261223-2307');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl_forest_small.bin?v=20261223-2307');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
       onSign: handleCameraSign,
+      blend: blendWithPersonal,
       onNear: ({ candidates }) => {
         const names = (candidates || [])
           .map((c) => ESL_LABELS[c.classIndex])
@@ -692,14 +693,8 @@ function stopSignRecognition() {
 function handleCameraSign(result) {
   let meta = ESL_LABELS[result.classIndex] || null;
   let conf = result.confidence || 0;
-  // الغابة الشخصية الأول لو اتدربت وعندها عيّنتين على الأقل للعلامة دي
-  if (result.means && result.means.length) {
-    const mine = personalGuess(result.means);
-    if (mine) {
-      const found = ESL_LABELS.find((l) => String(l.id) === String(mine.signId));
-      if (found) { meta = found; conf = mine.score; }
-    }
-  }
+  // الغابة الشخصية بتدخل في القرار عن طريق blendWithPersonal قبل كده،
+  // فمش بنستبدل نتيجة القرار هنا تاني (عشان قواعد الثقة تفضل هي الحاكمة).
   const pct = Math.round((conf || 0) * 100);
   const entry = meta && meta.sign ? signById(meta.sign) : null;
   const reply = entry ? replyFor(entry.sign) : null;
@@ -854,6 +849,30 @@ function personalGuess(chunks) {
   if ((counts[best] || 0) < 2) return null;      // أقل من عيّنتين = منعتمدش عليه
   if (score < 0.6) return null;
   return { signId: best, score };
+}
+
+/**
+ * خلط احتمالات الموديل الجاهز مع الغابة الشخصية بتاعته.
+ * وزنه ٠.٦ لو الفئة اللي رشّحها عنده عيّنتين على الأقل؛ غير كده الموديل الجاهز لوحده.
+ * بيرجّع توزيع احتمالي بنفس الطول عشان قواعد الثقة تشتغل زي ما هي.
+ */
+function blendWithPersonal(corpusScores, chunkTops, chunks) {
+  const out = Float32Array.from(corpusScores);
+  if (!personalForest || !chunks || !chunks.length) return out;
+  const counts = personalReadyCounts();
+  const votes = new Float32Array(out.length);
+  for (const c of chunks) {
+    const g = predictForest(personalForest, normaliseVec(c));
+    if (!g || !g.label) continue;
+    const i = Number(g.label);
+    if (Number.isFinite(i) && i >= 0 && i < out.length) votes[i] += (g.score || 0) / chunks.length;
+  }
+  let best = -1;
+  for (let i = 0; i < votes.length; i++) if (votes[i] > 0 && (best < 0 || votes[i] > votes[best])) best = i;
+  if (best < 0 || (counts[String(best)] || 0) < 2) return out;
+  const w = 0.6;
+  for (let i = 0; i < out.length; i++) out[i] = (1 - w) * out[i] + w * votes[i];
+  return out;
 }
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));

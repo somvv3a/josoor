@@ -187,7 +187,7 @@ function getLandmarkers(onStatus) {
   return landmarkersPromise;
 }
 
-export async function createSignSession({ video, onStatus, onSign, onNear, onTick, onCoverage }) {
+export async function createSignSession({ video, onStatus, onSign, onNear, onTick, onCoverage, blend }) {
   const { pose, hands } = await getLandmarkers(onStatus);
 
   let running = false;
@@ -281,7 +281,12 @@ export async function createSignSession({ video, onStatus, onSign, onNear, onTic
     const out = session.predict(chunks);
     // ثبات داخل النافذة: كل مقطع لوحده بيرشّح إيه؟
     const chunkTops = chunks.map((c) => session.predict([c]).classIndex);
-    const d = decideReading(out.scores, chunkTops);
+    // خلط مع الغابة الشخصية (لو اتدرّبت): بتزيد وزن الإشارات اللي اتعلّمت منه
+    let scores = out.scores;
+    if (typeof blend === 'function') {
+      try { scores = blend(out.scores, chunkTops, chunks) || out.scores; } catch (e) { scores = out.scores; }
+    }
+    const d = decideReading(scores, chunkTops);
     if (d.action === 'accept') {
       cooldownUntil = ts + 3200;
       onSign?.({ classIndex: d.classIndex, confidence: d.confidence, chunks: chunks.length, frames: captured.length, means: chunks });
