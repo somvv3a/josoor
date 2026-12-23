@@ -7,8 +7,8 @@ const SKIN_DARK = '#b8794c';
 const HAIR = '#211b18';
 const HAIR_LIGHT = '#3b302c';
 const HAIR_DARK = '#100d0c';
-const HOODIE = '#2f3440';
-const HOODIE_LIGHT = '#3c4250';
+const HOODIE = '#3a72cf';
+const HOODIE_LIGHT = '#5c8ee0';
 const JEANS = '#333b4d';
 const JEANS_LIGHT = '#454f63';
 const SHOE = '#f8fafc';
@@ -398,7 +398,7 @@ const CHARACTER = `
 <svg viewBox="0 0 240 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" role="img" aria-label="شخصية تواصل">
   <defs>
     <linearGradient id="hood" x1=".2" y1="0" x2=".8" y2="1">
-      <stop offset="0" stop-color="#3a414f"/><stop offset=".55" stop-color="#2f3440"/><stop offset="1" stop-color="#232833"/>
+      <stop offset="0" stop-color="#4d86e0"/><stop offset=".5" stop-color="#3570cd"/><stop offset="1" stop-color="#2856a8"/>
     </linearGradient>
     <linearGradient id="jkt" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#4c7ec6"/>
@@ -443,14 +443,14 @@ const CHARACTER = `
     <!-- الهودي الأوفرسايز -->
     <path d="M120 142 C100 142 84 150 80 164 L72 240 C71 250 78 256 88 256 L152 256 C162 256 169 250 168 240 L160 164 C156 150 140 142 120 142 Z" fill="url(#hood)"/>
     <!-- الكاب (خلف الرقبة) -->
-    <path d="M96 148 q24 -14 48 0 q-6 12 -24 12 q-18 0 -24 -12z" fill="${HOODIE_LIGHT}"/>
+    <path d="M96 148 q24 -14 48 0 q-6 12 -24 12 q-18 0 -24 -12z" fill="${HOODIE_LIGHT}" opacity=".85"/>
     <!-- فتحة الرقبة -->
-    <ellipse cx="120" cy="152" rx="17" ry="9" fill="#1b2029"/>
+    <ellipse cx="120" cy="152" rx="17" ry="9" fill="#1d3f78"/>
     <!-- خيوط الكاب -->
     <path d="M113 156 v18 M127 156 v18" stroke="#e8ecf3" stroke-width="1.6" stroke-linecap="round"/>
     <circle cx="113" cy="176" r="1.8" fill="#e8ecf3"/><circle cx="127" cy="176" r="1.8" fill="#e8ecf3"/>
     <!-- جيب الكانجرو -->
-    <path d="M98 214 q22 8 44 0 l3 26 q-25 8 -50 0z" fill="${HOODIE_LIGHT}" opacity=".85"/>
+    <path d="M98 214 q22 8 44 0 l3 26 q-25 8 -50 0z" fill="#4b81d6" opacity=".95"/>
     <!-- «تواصل» على الصدر -->
     <text x="120" y="200" text-anchor="middle" font-family="Tajawal, system-ui, sans-serif" font-size="15" font-weight="700" fill="#f4f7fb" letter-spacing=".5">تواصل</text>
   </g>
