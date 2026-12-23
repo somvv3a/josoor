@@ -679,3 +679,28 @@ html[data-mode="call"] .caption { margin-top: -26px; }
   .caption-line { font-size: 16px; }
   .selfview { width: 88px; }
 }
+
+/* ------------------------------------------------------------------ */
+/* مقطع الإشارة الحقيقي                                                */
+/* ------------------------------------------------------------------ */
+
+.reply-clip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  background: #0d2233;
+  z-index: 2;
+}
+.reply-clip[hidden] { display: none; }
+.avatar-svg.covered { visibility: hidden; }
+.creditline {
+  margin: 2px 0 0;
+  font-size: 10px;
+  letter-spacing: .01em;
+  color: var(--ink-3, #8493a8);
+  text-align: center;
+}
+.creditline[hidden] { display: none; }

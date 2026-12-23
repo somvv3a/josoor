@@ -1,9 +1,10 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1825';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1825';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1825';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1825';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1825';
+import { SIGNS } from './signs.js?v=20261223-1830';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1830';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1830';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1830';
+import { loadClips, clipUrl } from './clips.js?v=20261223-1830';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1830';
 
 const $ = (id) => document.getElementById(id);
 
@@ -576,8 +577,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1825');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1825');
+    const esl = await import('./esl.js?v=20261223-1830');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1830');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -611,11 +612,51 @@ function handleCameraSign(result) {
   captionYou.hidden = false;
   captionYou.textContent = meta ? `الكاميرا شافت: ${meta.ar} · ${pct}%` : `الكاميرا شافت إشارة · ${pct}%`;
   setCaption(text);
-  // الشخصية بتتحرك في كل الحالات: الرد لو الإشارة معروفة، وأول كلمة في القاموس لو مش معروفة
-  playPlan(planFor(text));
+  // الرد: مقطع حقيقي لو الإشارة ليها مقطع، وإلا الشخصية المرسومة بتشير الرد
+  const clipWanted = entry ? entry.sign : null;
+  if (clipWanted) {
+    playReplyClip(clipWanted).then((played) => { if (!played) playPlan(planFor(text)); });
+  } else {
+    playPlan(planFor(text));
+  }
   if (navigator.vibrate) navigator.vibrate(12);
   setRecogStatus(meta ? `آخر إشارة: ${meta.ar} · ${pct}%` : '');
 }
+/* --- مقطع الإشارة الحقيقي (لو موجود) بدل الشخصية المرسومة --- */
+
+const replyClip = $('replyClip');
+const creditLine = $('creditLine');
+let clipMap = null;
+
+async function ensureClips() {
+  if (!clipMap) {
+    clipMap = await loadClips();
+    if (clipMap.size && creditLine) creditLine.hidden = false;
+  }
+  return clipMap;
+}
+
+async function playReplyClip(signId) {
+  if (!replyClip || !signId) return false;
+  const map = await ensureClips();
+  const item = map.get(signId);
+  if (!item) return false;
+  replyClip.src = clipUrl(item);
+  replyClip.hidden = false;
+  if (canvas) canvas.classList.add('covered');
+  const restore = () => {
+    replyClip.hidden = true;
+    replyClip.removeAttribute('src');
+    if (canvas) canvas.classList.remove('covered');
+  };
+  replyClip.onended = restore;
+  replyClip.onerror = restore;
+  try { await replyClip.play(); } catch (e) { restore(); return false; }
+  clearTimeout(playReplyClip.timer);
+  playReplyClip.timer = setTimeout(restore, Math.max(1500, (Number(item.seconds) || 3) * 1000 + 500));
+  return true;
+}
+
 function setRecogVisible(on) {
   if (recogNote) recogNote.hidden = !on;
   if (recogStrip) recogStrip.hidden = !on;
