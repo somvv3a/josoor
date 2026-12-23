@@ -1,46 +1,45 @@
+import { normaliseFrame, N_SEGMENTS } from './normalisation.js?v=20261223-2050';
+
 // تواصل — تعلّم إشاراتك: بنخزّن متجهات الـ landmarks بتاعتك انت، على الجهاز بس.
 // مفيش فيديو ومفيش رفع: أرقام بس في localStorage.
 
-const KEY = 'tawasul.samples.v1';
+const KEY = 'tawasul.samples.v2';
 const VEC = 300;
 const POSE = 33;
 
 /**
- * تطبيع: نقطة الصفر في نص الكتفين، والمقياس عرض الكتفين. بيرجّع متجه ٣٠٠ رقم.
- * ملاحظة: ده المكان الوحيد اللي بيتغيّر فيه التطبيع. لما توصل مواصفات الموديل الجديد،
- * الدالة دي بتتبدل بزيها، وباقي الكود ما بيتغيّرش.
+ * تطبيع بالمرجع الرسمي (normalisation.js) — نفس اللي الموديل اتدرب عليه.
+ * المدخل هنا متجه مسطح ٣٠٠ رقم، فبنفكّه لـ pose + hands وبعدين ننادي المرجع.
+ * لو الجسم مش مفهوم، المرجع بيرجّع null والفريم بيتشال (مش بيتصفّر).
  */
 export function normalise(vec) {
-  const out = new Float32Array(VEC);
-  const l = 11 * 4, r = 12 * 4;               // كتف شمال ويمين
-  const ok = (i) => Number.isFinite(vec[i]) && (vec[i] !== 0 || vec[i + 1] !== 0);
-  const hasShoulders = ok(l) && ok(r);
-  const ox = hasShoulders ? (vec[l] + vec[r]) / 2 : 0.5;
-  const oy = hasShoulders ? (vec[l + 1] + vec[r + 1]) / 2 : 0.5;
-  let scale = 1;
-  if (hasShoulders) {
-    const dx = vec[l] - vec[r];
-    const dy = vec[l + 1] - vec[r + 1];
-    const d = Math.hypot(dx, dy);
-    scale = d > 0.01 ? 1 / d : 1;
+  if (!vec) return null;
+  const pose = [];
+  for (let i = 0; i < 33; i++) {
+    pose.push({ x: vec[i * 4], y: vec[i * 4 + 1], z: vec[i * 4 + 2], visibility: vec[i * 4 + 3] });
   }
-  for (let i = 0; i < VEC; i += 4) {
-    out[i] = (vec[i] - ox) * scale;
-    out[i + 1] = (vec[i + 1] - oy) * scale;
-    out[i + 2] = vec[i + 2] * scale;
-    out[i + 3] = vec[i + 3];                  // visibility زي ما هي
+  const hands = [];
+  for (let h = 0; h < 2; h++) {
+    const base = (33 + h * 21) * 4;
+    const arr = [];
+    let any = false;
+    for (let i = 0; i < 21; i++) {
+      const x = vec[base + i * 4], y = vec[base + i * 4 + 1], z = vec[base + i * 4 + 2];
+      if (x || y || z) any = true;
+      arr.push({ x, y, z });
+    }
+    hands.push(any ? arr : null);
   }
-  return out;
+  return normaliseFrame(pose, hands, false);
 }
 
 /** متوسط مجموعة فريمات مقطّعة لـ ١٠ مقاطع، وبعدها متوسط واحد مطبّع. */
 export function prototypeFrom(chunks) {
   const acc = new Float32Array(VEC);
-  for (const c of chunks) {
-    const n = normalise(c);
-    for (let i = 0; i < VEC; i++) acc[i] += n[i];
-  }
-  for (let i = 0; i < VEC; i++) acc[i] /= chunks.length || 1;
+  const good = chunks.map((c) => normalise(c)).filter(Boolean);
+  if (!good.length) return null;
+  for (const n of good) for (let i = 0; i < VEC; i++) acc[i] += n[i];
+  for (let i = 0; i < VEC; i++) acc[i] /= good.length;
   return acc;
 }
 
@@ -162,8 +161,12 @@ export function addSampleChunks(signId, label, chunks) {
   const entry = all[signId] || { label, samples: [] };
   entry.label = label;
   entry.samples = entry.samples || [];
-  const rows = chunks.slice(0, 10).map((c) => Array.from(quantise(normalise(c))));
-  entry.samples.push({ p: Array.from(quantise(prototypeFrom(chunks))), c: rows });
+  const norm = chunks.slice(0, N_SEGMENTS).map((c) => normalise(c)).filter(Boolean);
+  if (!norm.length) return 0;
+  const proto = prototypeFrom(chunks);
+  if (!proto) return 0;
+  const rows = norm.map((c) => Array.from(quantise(c)));
+  entry.samples.push({ p: Array.from(quantise(proto)), c: rows });
   if (entry.samples.length > 6) entry.samples = entry.samples.slice(-6);
   all[signId] = entry;
   try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (e) { return 0; }

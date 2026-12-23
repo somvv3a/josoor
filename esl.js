@@ -56,6 +56,24 @@ export function compileModel(json) {
   return { predictChunks, nClasses };
 }
 
+/** تقسيم المواصفات الرسمية: ١٠ مقاطع متساوية بحدود floor (SPEC §3). */
+export function chunkSegments(frames) {
+  const T = frames.length;
+  if (!T) return [];
+  const out = [];
+  for (let s = 0; s < CHUNKS; s++) {
+    const a = Math.floor((s * T) / CHUNKS);
+    const b = Math.max(a + 1, Math.floor(((s + 1) * T) / CHUNKS));
+    const seg = frames.slice(a, b);
+    if (!seg.length) continue;
+    const mean = new Float32Array(VEC);
+    for (const f of seg) for (let i = 0; i < VEC; i++) mean[i] += f[i];
+    for (let i = 0; i < VEC; i++) mean[i] /= seg.length;
+    out.push(mean);
+  }
+  return out;
+}
+
 /** متوسط المتجهات على ١٠ مقاطع — نفس chunk_means في السيرفر. */
 export function chunkMeans(frames) {
   const n = frames.length;

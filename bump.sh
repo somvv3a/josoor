@@ -8,7 +8,7 @@ import json, re, sys
 build = sys.argv[1]
 json.dump({"build": build}, open('version.json', 'w'), ensure_ascii=False)
 s = open('app.js', encoding='utf-8').read()
-s = re.sub(r"(from '\./(?:avatar|signs|dictionary|replies|esl|esl-labels|clips|personal)\.js)\?v=[^']*'", r"\1?v=" + build + "'", s)
+s = re.sub(r"(from '\./(?:avatar|signs|dictionary|replies|esl|esl-labels|clips|personal|normalisation)\.js)\?v=[^']*'", r"\1?v=" + build + "'", s)
 s = re.sub(r"(import\('\./esl\.js)\?v=[^']*'", r"\1?v=" + build + "'", s)
 s = re.sub(r"('\./model/esl55\.json)\?v=[^']*'", r"\1?v=" + build + "'", s)
 s = re.sub(r"('\\./clips/manifest\\.json)\?v=[^']*'", r"\1?v=" + build + "'", s)
