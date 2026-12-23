@@ -1,7 +1,7 @@
 // جسور — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1645';
-import { planFor } from './dictionary.js?v=20261223-1645';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1645';
+import { SIGNS } from './signs.js?v=20261223-1650';
+import { planFor } from './dictionary.js?v=20261223-1650';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1650';
 
 const $ = (id) => document.getElementById(id);
 
@@ -10,7 +10,7 @@ const avatar = createAvatar(canvas);
 if (!avatar) {
   const hint = $('avatarHint');
   hint.hidden = false;
-  hint.textContent = 'المتصفح ده مش قادر يعرض الشخصية ثلاثية الأبعاد. جرّب كروم على تليفون أو لابتوب.';
+  hint.textContent = 'المتصفح ده مش قادر يعرض الشخصية. جرّب كروم على تليفون أو لابتوب.';
 }
 
 /* ------------------------------------------------------------------ */
@@ -76,7 +76,7 @@ function setCaption(text, kind = 'final') {
 
 function showSignLabel(label) {
   captionSign.hidden = false;
-  captionSign.textContent = `الأفاتار بيشير: ${label}`;
+  captionSign.textContent = `الشخصية بتشير: ${label}`;
   clearTimeout(signTimer);
   signTimer = setTimeout(() => {
     captionSign.hidden = true;
@@ -514,6 +514,7 @@ function renderCallBoard() {
 
 function setMode(mode) {
   state.mode = mode;
+  document.documentElement.dataset.mode = mode;
   const isCall = mode === 'call';
   modeTalk.setAttribute('aria-selected', String(!isCall));
   modeCall.setAttribute('aria-selected', String(isCall));
@@ -522,7 +523,7 @@ function setMode(mode) {
   callBoard.hidden = !isCall;
   footnote.textContent = isCall
     ? 'نسخة تجريبية: المكالمة على تليفونك، والتطبيق بيكتب وينطق ويشير من قايمة جمل محددة.'
-    : 'نسخة تجريبية للعرض: الأفاتار بيشير ١٠ جمل محددة بس، مش ترجمة إشارة كاملة.';
+    : 'نسخة تجريبية للعرض: الشخصية بتشير من قاموس محدود، مش ترجمة إشارة كاملة.';
   if (isCall) {
     captionYou.hidden = captionYou.hidden || !captionYou.textContent;
     setCaption('المكالمة بتبدأ. الطرف التاني هيتسمع هنا، وانت بتختار جملة تتقال بصوت عالي.', 'idle');
@@ -572,6 +573,34 @@ document.addEventListener('keydown', (event) => {
 
 renderChips();
 renderCallBoard();
+
+/* ------------------------------------------------------------------ */
+/* أزرار الشريط السفلي                                                 */
+/* ------------------------------------------------------------------ */
+
+const voiceBtn = $('voiceBtn');
+if (voiceBtn) {
+  voiceBtn.addEventListener('click', () => {
+    const text = captionText.textContent.trim();
+    if (text) speak(text);
+  });
+}
+
+const signsBtn = $('signsBtn');
+if (signsBtn) {
+  signsBtn.addEventListener('click', () => {
+    const strip = state.mode === 'call' ? callBoard : chips;
+    if (strip && strip.scrollIntoView) {
+      strip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  });
+}
+
+const cameraBtn = $('cameraBtn');
+if (cameraBtn) cameraBtn.addEventListener('click', () => { startCamera(); });
+
+const menuBtn = $('menuBtn');
+if (menuBtn) menuBtn.addEventListener('click', () => { sheet.hidden = false; });
 
 /* ------------------------------------------------------------------ */
 /* أدوات اختبار (مش جزء من واجهة المستخدم)                             */

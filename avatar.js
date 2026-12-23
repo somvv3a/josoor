@@ -1,602 +1,575 @@
-// الأفاتار: موديل بشري مجهّز (rigged glTF) وبنحرّك عضمه مباشرة للإشارات.
-import * as THREE from './vendor/three.module.min.js';
-import { GLTFLoader } from './vendor/GLTFLoader.js';
+// جسور — الشخصية: رسم SVG ثنائي الأبعاد (شعر بني بقصة بوب وغرة مايلة، جاكيت جينز فوق تي شيرت أبيض،
+// بنطلون غامق، سنيكرز أبيض). نفس الواجهة اللي app.js بيستخدمها:
+// ANIMATIONS + animationDuration + createAvatar(el). مفيش أي ملف موديل خارجي.
 
-const MODEL_URL = './assets/michelle.glb';
-const MODEL_FACING = 0; // الموديل بيبص ناحية الكاميرا
+const SKIN = '#f2caa6';
+const SKIN_DARK = '#e0b28d';
+const HAIR = '#6b4327';
+const HAIR_LIGHT = '#7f5133';
+const HAIR_DARK = '#4e2f1c';
+const JEANS = '#2b3a55';
+const JEANS_LIGHT = '#3a4d6d';
+const SHOE = '#f8fafc';
+const SOLE = '#d9e2ee';
 
-// اتجاه كل عضم في الوضع الأساسي (وضع الإيد تحت)، الإحداثيات عالمية:
-// x = يمين/شمال، y = فوق/تحت، z = قدام/ورا (ناحية الكاميرا = +z)
+/* ------------------------------------------------------------------ */
+/* الوضعية الأساسية                                                    */
+/* ------------------------------------------------------------------ */
+
 const BASE = {
-  Spine: { rot: [0.02, 0, 0] },
-  Spine1: { rot: [0.02, 0, 0] },
-  Spine2: { rot: [0.02, 0, 0] },
-  Neck: { rot: [-0.03, 0, 0] },
-  Head: { rot: [0, 0, 0] },
-  LeftArm: { dir: [0.24, -0.95, 0.06] },
-  LeftForeArm: { dir: [0.12, -0.95, 0.22] },
-  RightArm: { dir: [-0.24, -0.95, 0.06] },
-  RightForeArm: { dir: [-0.12, -0.95, 0.22] },
-  LeftHand: { rot: [0, 0, 0] },
-  RightHand: { rot: [0, 0, 0] },
-};
-
-const FIST = (side) => {
-  const out = {};
-  for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
-    for (let i = 1; i <= 3; i++) {
-      out[`${side}Hand${finger}${i}`] = { local: [0, 0, -1.15] };
-    }
-  }
-  out[`${side}HandThumb1`] = { local: [0, -0.5, -0.5] };
-  out[`${side}HandThumb2`] = { local: [0, 0, -0.6] };
-  return out;
-};
-
-const OPEN = (side) => {
-  const out = {};
-  for (const finger of ['Index', 'Middle', 'Ring', 'Pinky']) {
-    for (let i = 1; i <= 3; i++) {
-      out[`${side}Hand${finger}${i}`] = { local: [0, 0, 0.06] };
-    }
-  }
-  out[`${side}HandThumb1`] = { local: [0, 0.25, 0] };
-  return out;
-};
-
-const THUMB = (side) => {
-  const out = FIST(side);
-  out[`${side}HandThumb1`] = { local: [0, 0.35, 0] };
-  out[`${side}HandThumb2`] = { local: [0, 0, 0.1] };
-  return out;
+  lu: 13, lf: 3, lh: 0, // دراع شمال الشاشة: كتف / كوع / رسغ
+  ru: 13, rf: 3, rh: 0, // دراع يمين الشاشة
+  head: 0, nod: 0, lean: 0,
+  lHand: 'open', rHand: 'open',
+  brow: 0,
 };
 
 const pose = (over) => ({ ...BASE, ...over });
-
-/** حركة قصيرة من إطارين أو تلاتة. */
 const A = (...frames) => frames.map(([over, dur]) => ({ to: pose(over), dur }));
 
+/* ------------------------------------------------------------------ */
+/* الحركات: كل إشارة = شوية لقطات، كل لقطة ليها مدة                       */
+/* ------------------------------------------------------------------ */
+
 export const ANIMATIONS = {
-  // أهلاً: إيد مرفوعة وبتلوّح
-  hello: [
-    { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.35] }, LeftForeArm: { dir: [0.15, 0.95, 0.25] }, Head: { rot: [0, -0.08, 0] }, ...OPEN('Left') }), dur: 420 },
-    { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.35] }, LeftForeArm: { dir: [0.4, 0.88, 0.2] }, LeftHand: { rot: [0, 0, 0.45] }, Head: { rot: [0, -0.08, 0] }, ...OPEN('Left') }), dur: 180 },
-    { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.35] }, LeftForeArm: { dir: [-0.1, 0.92, 0.35] }, LeftHand: { rot: [0, 0, -0.4] }, Head: { rot: [0, -0.08, 0] }, ...OPEN('Left') }), dur: 230 },
-    { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.35] }, LeftForeArm: { dir: [0.4, 0.88, 0.2] }, LeftHand: { rot: [0, 0, 0.45] }, Head: { rot: [0, -0.08, 0] }, ...OPEN('Left') }), dur: 230 },
-    { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.35] }, LeftForeArm: { dir: [-0.1, 0.92, 0.35] }, LeftHand: { rot: [0, 0, -0.4] }, Head: { rot: [0, -0.08, 0] }, ...OPEN('Left') }), dur: 230 },
-  ],
+  // أهلاً: إيد مرفوعة بتلوّح
+  hello: A(
+    [{ ru: 148, rf: -22, rh: -10, rHand: 'open', head: -3 }, 380],
+    [{ ru: 150, rf: -26, rh: -22, rHand: 'open', head: -4 }, 200],
+    [{ ru: 146, rf: -16, rh: 14, rHand: 'open', head: -2 }, 200],
+    [{ ru: 150, rf: -26, rh: -22, rHand: 'open', head: -4 }, 200],
+    [{ ru: 146, rf: -16, rh: 14, rHand: 'open', head: -2 }, 200],
+    [{}, 380]
+  ),
 
-  // إزيك؟: الإيدين قدام مفتوحة والراس مايلة
-  howareyou: [
-    {
-      to: pose({
-        LeftArm: { dir: [0.5, -0.5, 0.6] }, LeftForeArm: { dir: [0.3, 0.15, 0.95] },
-        RightArm: { dir: [-0.5, -0.5, 0.6] }, RightForeArm: { dir: [-0.3, 0.15, 0.95] },
-        Head: { rot: [-0.08, 0, 0.06] }, ...OPEN('Left'), ...OPEN('Right'),
-      }),
-      dur: 450,
-    },
-    {
-      to: pose({
-        LeftArm: { dir: [0.45, -0.45, 0.7] }, LeftForeArm: { dir: [0.2, 0.3, 0.9] },
-        RightArm: { dir: [-0.45, -0.45, 0.7] }, RightForeArm: { dir: [-0.2, 0.3, 0.9] },
-        Head: { rot: [-0.12, 0, 0.08] }, ...OPEN('Left'), ...OPEN('Right'),
-      }),
-      dur: 340,
-    },
-    {
-      to: pose({
-        LeftArm: { dir: [0.5, -0.5, 0.6] }, LeftForeArm: { dir: [0.3, 0.15, 0.95] },
-        RightArm: { dir: [-0.5, -0.5, 0.6] }, RightForeArm: { dir: [-0.3, 0.15, 0.95] },
-        Head: { rot: [-0.08, 0, 0.06] }, ...OPEN('Left'), ...OPEN('Right'),
-      }),
-      dur: 320,
-    },
-    { to: pose({}), dur: 420 },
-  ],
+  // إزيك؟: الإيدين مفتوحين قدام والراس مايلة
+  howareyou: A(
+    [{ lu: 96, lf: -54, ru: 96, rf: -54, head: 6, brow: 1 }, 420],
+    [{ lu: 104, lf: -62, ru: 104, rf: -62, head: 8, brow: 1 }, 300],
+    [{ lu: 96, lf: -54, ru: 96, rf: -54, head: 6, brow: 1 }, 300],
+    [{}, 400]
+  ),
 
-  // شكرًا: الإيد للذقن وبعدين قدام
-  thanks: [
-    { to: pose({ RightArm: { dir: [-0.32, -0.5, 0.4] }, RightForeArm: { dir: [0.05, 0.7, 0.5] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }), dur: 430 },
-    { to: pose({ RightArm: { dir: [-0.42, -0.45, 0.6] }, RightForeArm: { dir: [-0.1, 0.15, 0.9] }, Head: { rot: [0.14, 0, 0] }, Spine2: { rot: [0.08, 0, 0] }, ...OPEN('Right') }), dur: 400 },
-    { to: pose({ RightArm: { dir: [-0.42, -0.5, 0.55] }, RightForeArm: { dir: [-0.1, 0.05, 0.95] }, Head: { rot: [0.08, 0, 0] }, Spine2: { rot: [0.05, 0, 0] }, ...OPEN('Right') }), dur: 240 },
-    { to: pose({}), dur: 420 },
-  ],
+  // شكرًا: الإيد من الذقن لقدام
+  thanks: A(
+    [{ ru: 34, rf: -96, rh: 6, rHand: 'flat', head: 5 }, 400],
+    [{ ru: 52, rf: -74, rh: 10, rHand: 'flat', head: 9, lean: 2 }, 340],
+    [{ ru: 46, rf: -80, rh: 8, rHand: 'flat', head: 6, lean: 1 }, 300],
+    [{}, 380]
+  ),
 
-  // آسف: قبضة على الصدر بتلفّ في دايرة
-  sorry: [
-    { to: pose({ RightArm: { dir: [-0.3, -0.55, 0.35] }, RightForeArm: { dir: [0.45, 0.35, 0.5] }, Head: { rot: [0.12, 0, 0] }, ...FIST('Right') }), dur: 420 },
-    { to: pose({ RightArm: { dir: [-0.28, -0.5, 0.38] }, RightForeArm: { dir: [0.5, 0.45, 0.45] }, Head: { rot: [0.14, 0, 0] }, ...FIST('Right') }), dur: 240 },
-    { to: pose({ RightArm: { dir: [-0.32, -0.6, 0.32] }, RightForeArm: { dir: [0.4, 0.25, 0.55] }, Head: { rot: [0.14, 0, 0] }, ...FIST('Right') }), dur: 240 },
-    { to: pose({ RightArm: { dir: [-0.28, -0.5, 0.38] }, RightForeArm: { dir: [0.5, 0.45, 0.45] }, Head: { rot: [0.14, 0, 0] }, ...FIST('Right') }), dur: 240 },
-    { to: pose({}), dur: 400 },
-  ],
+  // آسف: قبضة على الصدر بتلف
+  sorry: A(
+    [{ ru: 46, rf: -104, rh: 0, rHand: 'fist', head: 9 }, 380],
+    [{ ru: 40, rf: -98, rh: 12, rHand: 'fist', head: 10 }, 220],
+    [{ ru: 50, rf: -110, rh: -10, rHand: 'fist', head: 10 }, 220],
+    [{ ru: 42, rf: -100, rh: 10, rHand: 'fist', head: 10 }, 220],
+    [{}, 380]
+  ),
 
   // أيوه: قبضة بتوافق مع الراس
-  yes: [
-    { to: pose({ RightArm: { dir: [-0.35, -0.55, 0.35] }, RightForeArm: { dir: [0.1, 0.55, 0.55] }, ...FIST('Right') }), dur: 360 },
-    { to: pose({ RightArm: { dir: [-0.35, -0.6, 0.32] }, RightForeArm: { dir: [0.1, 0.35, 0.6] }, Head: { rot: [0.12, 0, 0] }, ...FIST('Right') }), dur: 220 },
-    { to: pose({ RightArm: { dir: [-0.35, -0.55, 0.35] }, RightForeArm: { dir: [0.1, 0.55, 0.55] }, ...FIST('Right') }), dur: 220 },
-    { to: pose({ RightArm: { dir: [-0.35, -0.6, 0.32] }, RightForeArm: { dir: [0.1, 0.35, 0.6] }, Head: { rot: [0.12, 0, 0] }, ...FIST('Right') }), dur: 220 },
-    { to: pose({}), dur: 380 },
-  ],
+  yes: A(
+    [{ ru: 30, rf: -84, rHand: 'fist', head: 0 }, 340],
+    [{ ru: 32, rf: -78, rHand: 'fist', nod: 7, head: 2 }, 200],
+    [{ ru: 30, rf: -84, rHand: 'fist', head: 0 }, 200],
+    [{ ru: 32, rf: -78, rHand: 'fist', nod: 7, head: 2 }, 200],
+    [{}, 360]
+  ),
 
-  // لأ: كف مفتوح بيتحرك يمين وشمال
-  no: [
-    { to: pose({ RightArm: { dir: [-0.45, -0.35, 0.55] }, RightForeArm: { dir: [-0.25, 0.4, 0.75] }, ...OPEN('Right') }), dur: 360 },
-    { to: pose({ RightArm: { dir: [-0.2, -0.3, 0.75] }, RightForeArm: { dir: [0.05, 0.4, 0.8] }, Head: { rot: [0, 0.16, 0] }, ...OPEN('Right') }), dur: 220 },
-    { to: pose({ RightArm: { dir: [-0.6, -0.3, 0.4] }, RightForeArm: { dir: [-0.5, 0.4, 0.6] }, Head: { rot: [0, -0.16, 0] }, ...OPEN('Right') }), dur: 240 },
-    { to: pose({ RightArm: { dir: [-0.2, -0.3, 0.75] }, RightForeArm: { dir: [0.05, 0.4, 0.8] }, Head: { rot: [0, 0.16, 0] }, ...OPEN('Right') }), dur: 240 },
-    { to: pose({}), dur: 380 },
-  ],
+  // لأ: صباع السبابة بيتحرك يمين وشمال
+  no: A(
+    [{ ru: 58, rf: -62, rh: -16, rHand: 'point', head: -2 }, 320],
+    [{ ru: 58, rf: -62, rh: 18, rHand: 'point', head: 2 }, 200],
+    [{ ru: 58, rf: -62, rh: -16, rHand: 'point', head: -2 }, 200],
+    [{ ru: 58, rf: -62, rh: 18, rHand: 'point', head: 2 }, 200],
+    [{}, 340]
+  ),
 
-  // محتاج مساعدة: قبضة على كف وبيترفعوا
-  help: [
-    {
-      to: pose({
-        LeftArm: { dir: [0.45, -0.6, 0.45] }, LeftForeArm: { dir: [0.2, -0.1, 0.95] },
-        RightArm: { dir: [-0.35, -0.6, 0.5] }, RightForeArm: { dir: [-0.05, 0.3, 0.85] },
-        Head: { rot: [0.06, 0, 0] }, ...OPEN('Left'), ...FIST('Right'),
-      }),
-      dur: 430,
-    },
-    {
-      to: pose({
-        LeftArm: { dir: [0.4, -0.4, 0.55] }, LeftForeArm: { dir: [0.15, 0.25, 0.9] },
-        RightArm: { dir: [-0.3, -0.4, 0.6] }, RightForeArm: { dir: [-0.05, 0.45, 0.8] },
-        Head: { rot: [0.03, 0, 0] }, ...OPEN('Left'), ...FIST('Right'),
-      }),
-      dur: 320,
-    },
-    {
-      to: pose({
-        LeftArm: { dir: [0.45, -0.6, 0.45] }, LeftForeArm: { dir: [0.2, -0.1, 0.95] },
-        RightArm: { dir: [-0.35, -0.6, 0.5] }, RightForeArm: { dir: [-0.05, 0.3, 0.85] },
-        Head: { rot: [0.05, 0, 0] }, ...OPEN('Left'), ...FIST('Right'),
-      }),
-      dur: 320,
-    },
-    { to: pose({}), dur: 420 },
-  ],
+  // محتاج مساعدة: إيد مفتوحة بتترفع على إيد تانية
+  help: A(
+    [{ lu: 24, lf: -70, lHand: 'flat', ru: 44, rf: -78, rHand: 'fist', head: 4 }, 400],
+    [{ lu: 26, lf: -76, lHand: 'flat', ru: 40, rf: -70, rHand: 'fist', nod: 5, head: 5 }, 260],
+    [{ lu: 24, lf: -70, lHand: 'flat', ru: 44, rf: -78, rHand: 'fist', head: 4 }, 260],
+    [{}, 380]
+  ),
 
-  // استنى لحظة: كفين قدام
-  wait: [
-    {
-      to: pose({
-        LeftArm: { dir: [0.45, -0.4, 0.65] }, LeftForeArm: { dir: [0.2, 0.45, 0.8] },
-        RightArm: { dir: [-0.45, -0.4, 0.65] }, RightForeArm: { dir: [-0.2, 0.45, 0.8] },
-        Head: { rot: [-0.05, 0, 0] }, ...OPEN('Left'), ...OPEN('Right'),
-      }),
-      dur: 400,
-    },
-    {
-      to: pose({
-        LeftArm: { dir: [0.4, -0.35, 0.75] }, LeftForeArm: { dir: [0.15, 0.55, 0.75] },
-        RightArm: { dir: [-0.4, -0.35, 0.75] }, RightForeArm: { dir: [-0.15, 0.55, 0.75] },
-        Head: { rot: [-0.07, 0, 0] }, ...OPEN('Left'), ...OPEN('Right'),
-      }),
-      dur: 300,
-    },
-    { to: pose({}), dur: 420 },
-  ],
+  // استنى: كف مفتوح لقدام بيدفع الهوا
+  wait: A(
+    [{ ru: 76, rf: -66, rh: 0, rHand: 'flat', head: 2 }, 340],
+    [{ ru: 80, rf: -58, rh: 0, rHand: 'flat', head: 3 }, 260],
+    [{ ru: 76, rf: -66, rh: 0, rHand: 'flat', head: 2 }, 260],
+    [{}, 340]
+  ),
 
-  // أنا أصم: الإيد تلمس الودن وبعدين البوق
-  deaf: [
-    { to: pose({ RightArm: { dir: [-0.3, -0.9, 0.1] }, RightForeArm: { dir: [0.25, 0.95, 0.0] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0, 0.06, 0] }, ...OPEN('Right') }), dur: 440 },
-    { to: pose({ RightArm: { dir: [-0.3, -0.9, 0.1] }, RightForeArm: { dir: [0.48, 0.83, 0.23] }, RightHand: { rot: [0, 0, 0.1] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }), dur: 380 },
-    { to: pose({ RightArm: { dir: [-0.3, -0.9, 0.1] }, RightForeArm: { dir: [0.25, 0.95, 0.0] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0, 0.06, 0] }, ...OPEN('Right') }), dur: 300 },
-    { to: pose({ RightArm: { dir: [-0.3, -0.9, 0.1] }, RightForeArm: { dir: [0.48, 0.83, 0.23] }, RightHand: { rot: [0, 0, 0.1] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }), dur: 300 },
-  ],
+  // أنا أصم: صباع على الودن وبعدين على البق
+  deaf: A(
+    [{ ru: 96, rf: -104, rh: -8, rHand: 'point', head: -3 }, 420],
+    [{ ru: 40, rf: -96, rh: 4, rHand: 'point', head: 4 }, 420],
+    [{ ru: 96, rf: -104, rh: -8, rHand: 'point', head: -3 }, 380],
+    [{}, 400]
+  ),
 
-  // مع السلامة: إيدين مرفوعين
-  bye: [
-    {
-      to: pose({
-        LeftArm: { dir: [0.68, 0.6, 0.3] }, LeftForeArm: { dir: [0.35, 0.9, 0.15] },
-        RightArm: { dir: [-0.68, 0.6, 0.3] }, RightForeArm: { dir: [-0.35, 0.9, 0.15] },
-        Head: { rot: [-0.04, 0, 0] }, ...OPEN('Left'), ...OPEN('Right'),
-      }),
-      dur: 430,
-    },
-    { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.3] }, LeftForeArm: { dir: [0.55, 0.8, 0.1] }, RightArm: { dir: [-0.68, 0.6, 0.3] }, RightForeArm: { dir: [-0.15, 0.95, 0.2] }, ...OPEN('Left'), ...OPEN('Right') }), dur: 250 },
-    { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.3] }, LeftForeArm: { dir: [0.15, 0.95, 0.2] }, RightArm: { dir: [-0.68, 0.6, 0.3] }, RightForeArm: { dir: [-0.55, 0.8, 0.1] }, ...OPEN('Left'), ...OPEN('Right') }), dur: 250 },
-    { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.3] }, LeftForeArm: { dir: [0.35, 0.9, 0.15] }, RightArm: { dir: [-0.68, 0.6, 0.3] }, RightForeArm: { dir: [-0.35, 0.9, 0.15] }, ...OPEN('Left'), ...OPEN('Right') }), dur: 220 },
-    { to: pose({}), dur: 430 },
-  ],
+  // مع السلامة: إيد بتلوّح برة
+  bye: A(
+    [{ ru: 132, rf: -30, rh: -16, rHand: 'open', head: -3 }, 340],
+    [{ ru: 138, rf: -24, rh: 18, rHand: 'open', head: -4 }, 220],
+    [{ ru: 132, rf: -30, rh: -16, rHand: 'open', head: -3 }, 220],
+    [{ ru: 138, rf: -24, rh: 18, rHand: 'open', head: -4 }, 220],
+    [{}, 360]
+  ),
 
-  // ================= كلمات مفردة =================
+  // أنا: صباع على الصدر
   ana: A(
-    [{ RightArm: { dir: [-0.18, -0.82, 0.25] }, RightForeArm: { dir: [0.35, 0.45, 0.55] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }, 300],
-    [{ RightArm: { dir: [-0.16, -0.8, 0.28] }, RightForeArm: { dir: [0.3, 0.4, 0.62] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 260],
-    [{ RightArm: { dir: [-0.18, -0.82, 0.25] }, RightForeArm: { dir: [0.35, 0.45, 0.55] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }, 220]
+    [{ ru: 34, rf: -96, rh: 0, rHand: 'point', head: 3 }, 340],
+    [{ ru: 30, rf: -92, rh: 0, rHand: 'point', nod: 4, head: 4 }, 260],
+    [{ ru: 34, rf: -96, rh: 0, rHand: 'point', head: 3 }, 260],
+    [{}, 320]
   ),
+
+  // أنت: صباع لقدام
   anta: A(
-    [{ RightArm: { dir: [-0.22, -0.6, 0.7] }, RightForeArm: { dir: [0.02, -0.05, 0.99] }, Head: { rot: [0.02, 0, 0] }, ...OPEN('Right') }, 300],
-    [{ RightArm: { dir: [-0.22, -0.62, 0.68] }, RightForeArm: { dir: [0.02, -0.18, 0.98] }, Head: { rot: [0.02, 0, 0] }, ...OPEN('Right') }, 240]
+    [{ ru: 84, rf: -46, rh: 0, rHand: 'point', head: 2 }, 360],
+    [{ ru: 88, rf: -40, rh: 0, rHand: 'point', head: 3 }, 240],
+    [{ ru: 84, rf: -46, rh: 0, rHand: 'point', head: 2 }, 240],
+    [{}, 320]
   ),
+
+  // إيه؟: الإيدين مفتوحين لفوق والراس مايلة
   eh: A(
-    [{ LeftArm: { dir: [0.42, -0.55, 0.45] }, LeftForeArm: { dir: [0.15, 0.35, 0.8] }, RightArm: { dir: [-0.42, -0.55, 0.45] }, RightForeArm: { dir: [-0.15, 0.35, 0.8] }, Spine2: { rot: [0.03, 0, 0] }, Head: { rot: [0.03, 0.05, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 320],
-    [{ LeftArm: { dir: [0.48, -0.45, 0.45] }, LeftForeArm: { dir: [0.2, 0.5, 0.75] }, RightArm: { dir: [-0.48, -0.45, 0.45] }, RightForeArm: { dir: [-0.2, 0.5, 0.75] }, Spine2: { rot: [0.05, 0, 0] }, Head: { rot: [0.06, 0.05, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 280]
+    [{ lu: 74, lf: -74, ru: 74, rf: -74, lHand: 'open', rHand: 'open', head: -5, brow: 1 }, 360],
+    [{ lu: 80, lf: -80, ru: 80, rf: -80, lHand: 'open', rHand: 'open', head: -6, brow: 1 }, 260],
+    [{}, 340]
   ),
+
+  // فين؟: إيد مفتوحة بتلف حوالين والراس مايلة
   fein: A(
-    [{ RightArm: { dir: [-0.4, -0.4, 0.45] }, RightForeArm: { dir: [-0.05, 0.9, 0.25] }, RightHand: { rot: [0, 0, 0.25] }, Head: { rot: [0.03, 0.05, 0] }, ...OPEN('Right') }, 320],
-    [{ RightArm: { dir: [-0.4, -0.4, 0.45] }, RightForeArm: { dir: [-0.05, 0.9, 0.25] }, RightHand: { rot: [0, 0.3, -0.2] }, Head: { rot: [0.03, 0.05, 0] }, ...OPEN('Right') }, 260],
-    [{ RightArm: { dir: [-0.4, -0.4, 0.45] }, RightForeArm: { dir: [-0.05, 0.9, 0.25] }, RightHand: { rot: [0, -0.3, 0.25] }, Head: { rot: [0.03, 0.05, 0] }, ...OPEN('Right') }, 260]
+    [{ ru: 74, rf: -70, rh: -14, rHand: 'open', head: -6, brow: 1 }, 340],
+    [{ ru: 70, rf: -64, rh: 14, rHand: 'open', head: 4, brow: 1 }, 280],
+    [{ ru: 74, rf: -70, rh: -14, rHand: 'open', head: -6, brow: 1 }, 280],
+    [{}, 340]
   ),
+
+  // عايز: كف مفتوح بيتسحب ناحية الجسم
   ayez: A(
-    [{ LeftArm: { dir: [0.35, -0.6, 0.55] }, LeftForeArm: { dir: [0.1, 0.1, 0.95] }, RightArm: { dir: [-0.35, -0.6, 0.55] }, RightForeArm: { dir: [-0.1, 0.1, 0.95] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
-    [{ LeftArm: { dir: [0.22, -0.75, 0.3] }, LeftForeArm: { dir: [-0.1, 0.35, 0.75] }, RightArm: { dir: [-0.22, -0.75, 0.3] }, RightForeArm: { dir: [0.1, 0.35, 0.75] }, Spine2: { rot: [0.05, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
-    [{ LeftArm: { dir: [0.35, -0.6, 0.55] }, LeftForeArm: { dir: [0.1, 0.1, 0.95] }, RightArm: { dir: [-0.35, -0.6, 0.55] }, RightForeArm: { dir: [-0.1, 0.1, 0.95] }, ...OPEN('Left'), ...OPEN('Right') }, 240]
+    [{ ru: 78, rf: -52, rh: 0, rHand: 'open', head: 2 }, 340],
+    [{ ru: 46, rf: -84, rh: 0, rHand: 'open', head: 4 }, 300],
+    [{ ru: 78, rf: -52, rh: 0, rHand: 'open', head: 2 }, 280],
+    [{}, 320]
   ),
+
+  // مش: كف لقدام والراس بتهز
   mesh: A(
-    [{ RightArm: { dir: [-0.2, -0.65, 0.45] }, RightForeArm: { dir: [0.35, 0.35, 0.75] }, RightHand: { rot: [0, 0, 0.6] }, Head: { rot: [0, 0.04, 0] }, ...OPEN('Right') }, 320],
-    [{ RightArm: { dir: [-0.55, -0.5, 0.4] }, RightForeArm: { dir: [-0.45, 0.3, 0.7] }, RightHand: { rot: [0, 0, 0.6] }, Head: { rot: [0, -0.05, 0] }, ...OPEN('Right') }, 280]
+    [{ lu: 66, lf: -60, lHand: 'flat', ru: 66, rf: -60, rHand: 'flat', head: -4 }, 320],
+    [{ lu: 66, lf: -60, lHand: 'flat', ru: 66, rf: -60, rHand: 'flat', head: 4 }, 220],
+    [{ lu: 66, lf: -60, lHand: 'flat', ru: 66, rf: -60, rHand: 'flat', head: -4 }, 220],
+    [{}, 320]
   ),
+
+  // كويس: إبهام لفوق
   kwayes: A(
-    [{ RightArm: { dir: [-0.32, -0.6, 0.45] }, RightForeArm: { dir: [-0.02, 0.5, 0.6] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0.03, 0, 0] }, ...THUMB('Right') }, 340],
-    [{ RightArm: { dir: [-0.34, -0.55, 0.5] }, RightForeArm: { dir: [-0.02, 0.65, 0.55] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0.05, 0, 0] }, ...THUMB('Right') }, 300]
+    [{ ru: 40, rf: -92, rh: 0, rHand: 'thumb', head: 2 }, 340],
+    [{ ru: 42, rf: -96, rh: 0, rHand: 'thumb', head: 3, brow: 1 }, 260],
+    [{}, 320]
   ),
+
+  // حاضر: كف على الجبهة
   hader: A(
-    [{ RightArm: { dir: [-0.5, -0.35, 0.35] }, RightForeArm: { dir: [0.1, 0.9, 0.25] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 320],
-    [{ RightArm: { dir: [-0.5, -0.4, 0.32] }, RightForeArm: { dir: [0.1, 0.85, 0.3] }, Head: { rot: [0.14, 0, 0] }, ...OPEN('Right') }, 260],
-    [{ RightArm: { dir: [-0.5, -0.35, 0.35] }, RightForeArm: { dir: [0.1, 0.9, 0.25] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 220]
+    [{ ru: 22, rf: -108, rh: 0, rHand: 'flat', head: 3 }, 340],
+    [{ ru: 24, rf: -112, rh: 0, rHand: 'flat', head: 4 }, 240],
+    [{ ru: 22, rf: -108, rh: 0, rHand: 'flat', head: 3 }, 240],
+    [{}, 320]
   ),
+
+  // ممكن: الكفين مع بعض لقدام
   momken: A(
-    [{ RightArm: { dir: [-0.35, -0.5, 0.6] }, RightForeArm: { dir: [0, 0.2, 0.95] }, RightHand: { rot: [0.3, 0, 0] }, Head: { rot: [0.02, 0.04, 0] }, ...OPEN('Right') }, 340],
-    [{ RightArm: { dir: [-0.3, -0.45, 0.68] }, RightForeArm: { dir: [0, 0.3, 0.92] }, RightHand: { rot: [0.45, 0, 0] }, Head: { rot: [0.04, 0.04, 0] }, ...OPEN('Right') }, 300]
+    [{ lu: 56, lf: -66, lHand: 'flat', ru: 56, rf: -66, rHand: 'flat', head: 4 }, 360],
+    [{ lu: 62, lf: -74, lHand: 'flat', ru: 62, rf: -74, rHand: 'flat', head: 5 }, 260],
+    [{}, 340]
   ),
+
+  // اسم: كف على الصدر بيدوس مرتين
   esm: A(
-    [{ RightArm: { dir: [-0.15, -0.8, 0.3] }, RightForeArm: { dir: [0.4, 0.4, 0.55] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }, 300],
-    [{ RightArm: { dir: [-0.13, -0.78, 0.34] }, RightForeArm: { dir: [0.3, 0.35, 0.65] }, Head: { rot: [0.06, 0, 0] }, ...OPEN('Right') }, 220],
-    [{ RightArm: { dir: [-0.15, -0.8, 0.3] }, RightForeArm: { dir: [0.4, 0.4, 0.55] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }, 220]
+    [{ ru: 38, rf: -94, rh: 0, rHand: 'flat', head: 3 }, 320],
+    [{ ru: 34, rf: -90, rh: 0, rHand: 'flat', nod: 4, head: 4 }, 220],
+    [{ ru: 38, rf: -94, rh: 0, rHand: 'flat', head: 3 }, 220],
+    [{}, 320]
   ),
+
+  // مياه: إيد على البق كإنها بتشرب
   moya: A(
-    [{ RightArm: { dir: [-0.2, -0.7, 0.4] }, RightForeArm: { dir: [0.35, 0.75, 0.3] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0.06, 0, 0] }, ...OPEN('Right') }, 340],
-    [{ RightArm: { dir: [-0.18, -0.72, 0.42] }, RightForeArm: { dir: [0.25, 0.85, 0.25] }, RightHand: { rot: [0, 0, 0.1] }, Head: { rot: [0.1, 0, 0] }, ...OPEN('Right') }, 300]
+    [{ ru: 30, rf: -102, rh: -6, rHand: 'pinch', head: 5 }, 380],
+    [{ ru: 34, rf: -96, rh: -4, rHand: 'pinch', head: 8 }, 300],
+    [{ ru: 30, rf: -102, rh: -6, rHand: 'pinch', head: 5 }, 280],
+    [{}, 320]
   ),
+
+  // أكل: صوابع على البق
   akl: A(
-    [{ RightArm: { dir: [-0.2, -0.75, 0.35] }, RightForeArm: { dir: [0.3, 0.65, 0.4] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 300],
-    [{ RightArm: { dir: [-0.18, -0.72, 0.4] }, RightForeArm: { dir: [0.22, 0.8, 0.3] }, Head: { rot: [0.09, 0, 0] }, ...OPEN('Right') }, 240],
-    [{ RightArm: { dir: [-0.2, -0.75, 0.35] }, RightForeArm: { dir: [0.3, 0.65, 0.4] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 220],
-    [{ RightArm: { dir: [-0.18, -0.72, 0.4] }, RightForeArm: { dir: [0.22, 0.8, 0.3] }, Head: { rot: [0.09, 0, 0] }, ...OPEN('Right') }, 240]
+    [{ ru: 26, rf: -100, rh: 0, rHand: 'pinch', head: 4 }, 340],
+    [{ ru: 30, rf: -94, rh: 0, rHand: 'pinch', head: 6 }, 240],
+    [{ ru: 26, rf: -100, rh: 0, rHand: 'pinch', head: 4 }, 240],
+    [{}, 320]
   ),
+
+  // شغل: قبضة بتخبط على قبضة
   shoghl: A(
-    [{ LeftArm: { dir: [0.35, -0.55, 0.6] }, LeftForeArm: { dir: [-0.3, 0.3, 0.85] }, RightArm: { dir: [-0.35, -0.55, 0.6] }, RightForeArm: { dir: [0.3, 0.3, 0.85] }, ...FIST('Left'), ...FIST('Right') }, 320],
-    [{ LeftArm: { dir: [0.3, -0.5, 0.65] }, LeftForeArm: { dir: [-0.25, 0.4, 0.8] }, RightArm: { dir: [-0.3, -0.5, 0.65] }, RightForeArm: { dir: [0.25, 0.4, 0.8] }, ...FIST('Left'), ...FIST('Right') }, 260],
-    [{ LeftArm: { dir: [0.35, -0.55, 0.6] }, LeftForeArm: { dir: [-0.3, 0.3, 0.85] }, RightArm: { dir: [-0.35, -0.55, 0.6] }, RightForeArm: { dir: [0.3, 0.3, 0.85] }, ...FIST('Left'), ...FIST('Right') }, 240]
+    [{ lu: 40, lf: -84, lHand: 'fist', ru: 40, rf: -84, rHand: 'fist', head: 3 }, 340],
+    [{ lu: 42, lf: -88, lHand: 'fist', ru: 38, rf: -80, rHand: 'fist', nod: 4, head: 4 }, 220],
+    [{ lu: 40, lf: -84, lHand: 'fist', ru: 40, rf: -84, rHand: 'fist', head: 3 }, 220],
+    [{}, 320]
   ),
+
+  // وقت: صباع بيدوس على الرسغ
   wa2t: A(
-    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.35, 0.25, 0.8] }, RightArm: { dir: [-0.3, -0.6, 0.55] }, RightForeArm: { dir: [0.5, 0.35, 0.5] }, Head: { rot: [0.1, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
-    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.35, 0.25, 0.8] }, RightArm: { dir: [-0.28, -0.58, 0.58] }, RightForeArm: { dir: [0.45, 0.45, 0.5] }, Head: { rot: [0.12, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 280],
-    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.35, 0.25, 0.8] }, RightArm: { dir: [-0.3, -0.6, 0.55] }, RightForeArm: { dir: [0.5, 0.35, 0.5] }, Head: { rot: [0.1, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 240]
+    [{ lu: 44, lf: -88, lHand: 'flat', ru: 52, rf: -78, rHand: 'point', head: 3 }, 340],
+    [{ lu: 44, lf: -88, lHand: 'flat', ru: 50, rf: -72, rHand: 'point', nod: 3, head: 4 }, 220],
+    [{ lu: 44, lf: -88, lHand: 'flat', ru: 52, rf: -78, rHand: 'point', head: 3 }, 220],
+    [{}, 320]
   ),
+
+  // كبير: الإيدين بيتفتحوا بعيد
   kbeer: A(
-    [{ LeftArm: { dir: [0.5, -0.4, 0.5] }, LeftForeArm: { dir: [0.3, 0.35, 0.75] }, RightArm: { dir: [-0.5, -0.4, 0.5] }, RightForeArm: { dir: [-0.3, 0.35, 0.75] }, Head: { rot: [0.03, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300],
-    [{ LeftArm: { dir: [0.68, -0.2, 0.5] }, LeftForeArm: { dir: [0.45, 0.4, 0.65] }, RightArm: { dir: [-0.68, -0.2, 0.5] }, RightForeArm: { dir: [-0.45, 0.4, 0.65] }, Head: { rot: [0.06, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 320]
+    [{ lu: 60, lf: -50, lHand: 'flat', ru: 60, rf: -50, rHand: 'flat', head: 0 }, 340],
+    [{ lu: 116, lf: -16, lHand: 'flat', ru: 116, rf: -16, rHand: 'flat', head: 2, brow: 1 }, 340],
+    [{ lu: 60, lf: -50, lHand: 'flat', ru: 60, rf: -50, rHand: 'flat', head: 0 }, 280],
+    [{}, 320]
   ),
+
+  // صغير: الإيدين قريبين من بعض
   soghayar: A(
-    [{ LeftArm: { dir: [0.5, -0.4, 0.5] }, LeftForeArm: { dir: [0.3, 0.35, 0.75] }, RightArm: { dir: [-0.5, -0.4, 0.5] }, RightForeArm: { dir: [-0.3, 0.35, 0.75] }, ...OPEN('Left'), ...OPEN('Right') }, 300],
-    [{ LeftArm: { dir: [0.22, -0.55, 0.6] }, LeftForeArm: { dir: [0.1, 0.45, 0.85] }, RightArm: { dir: [-0.22, -0.55, 0.6] }, RightForeArm: { dir: [-0.1, 0.45, 0.85] }, Head: { rot: [0.06, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 320]
+    [{ lu: 88, lf: -40, lHand: 'flat', ru: 88, rf: -40, rHand: 'flat', head: 2 }, 340],
+    [{ lu: 70, lf: -62, lHand: 'flat', ru: 70, rf: -62, rHand: 'flat', head: 3 }, 300],
+    [{ lu: 88, lf: -40, lHand: 'flat', ru: 88, rf: -40, rHand: 'flat', head: 2 }, 280],
+    [{}, 320]
   ),
+
+  // فلوس: الإبهام والسبابة بيفركوا
   felous: A(
-    [{ RightArm: { dir: [-0.3, -0.6, 0.5] }, RightForeArm: { dir: [0.1, 0.35, 0.85] }, RightHand: { rot: [0, 0, 0.3] }, ...OPEN('Right') }, 300],
-    [{ RightArm: { dir: [-0.3, -0.6, 0.5] }, RightForeArm: { dir: [0.1, 0.45, 0.8] }, RightHand: { rot: [0, 0, -0.1] }, ...OPEN('Right') }, 240],
-    [{ RightArm: { dir: [-0.3, -0.6, 0.5] }, RightForeArm: { dir: [0.1, 0.35, 0.85] }, RightHand: { rot: [0, 0, 0.3] }, ...OPEN('Right') }, 240]
+    [{ ru: 46, rf: -88, rh: 0, rHand: 'pinch', head: 2 }, 340],
+    [{ ru: 48, rf: -92, rh: 8, rHand: 'pinch', head: 3 }, 220],
+    [{ ru: 46, rf: -88, rh: -6, rHand: 'pinch', head: 2 }, 220],
+    [{}, 320]
   ),
+
+  // دكتور: صبعين على الرسغ (نبض)
   doctor: A(
-    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.3, 0.25, 0.85] }, RightArm: { dir: [-0.3, -0.65, 0.5] }, RightForeArm: { dir: [0.55, 0.3, 0.45] }, Head: { rot: [0.12, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
-    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.3, 0.25, 0.85] }, RightArm: { dir: [-0.28, -0.62, 0.52] }, RightForeArm: { dir: [0.5, 0.4, 0.45] }, Head: { rot: [0.14, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300]
+    [{ lu: 44, lf: -88, lHand: 'flat', ru: 52, rf: -80, rHand: 'point', head: 3 }, 360],
+    [{ lu: 44, lf: -88, lHand: 'flat', ru: 50, rf: -74, rHand: 'point', head: 4 }, 260],
+    [{}, 340]
   ),
+
+  // بيت: الإيدين بيعملوا سقف
   beit: A(
-    [{ LeftArm: { dir: [0.3, -0.6, 0.55] }, LeftForeArm: { dir: [-0.35, 0.45, 0.7] }, RightArm: { dir: [-0.3, -0.6, 0.55] }, RightForeArm: { dir: [0.35, 0.45, 0.7] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
-    [{ LeftArm: { dir: [0.26, -0.62, 0.58] }, LeftForeArm: { dir: [-0.3, 0.5, 0.72] }, RightArm: { dir: [-0.26, -0.62, 0.58] }, RightForeArm: { dir: [0.3, 0.5, 0.72] }, Head: { rot: [0.08, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300]
+    [{ lu: 112, lf: -96, lHand: 'flat', ru: 112, rf: -96, rHand: 'flat', head: 4 }, 380],
+    [{ lu: 118, lf: -104, lHand: 'flat', ru: 118, rf: -104, rHand: 'flat', head: 5 }, 280],
+    [{}, 340]
   ),
+
+  // شوية: صباعين قريبين
   shwaya: A(
-    [{ LeftArm: { dir: [0.3, -0.5, 0.6] }, LeftForeArm: { dir: [0.1, 0.4, 0.85] }, RightArm: { dir: [-0.3, -0.5, 0.6] }, RightForeArm: { dir: [-0.1, 0.4, 0.85] }, ...OPEN('Left'), ...OPEN('Right') }, 300],
-    [{ LeftArm: { dir: [0.18, -0.55, 0.65] }, LeftForeArm: { dir: [0.05, 0.5, 0.85] }, RightArm: { dir: [-0.18, -0.55, 0.65] }, RightForeArm: { dir: [-0.05, 0.5, 0.85] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300]
+    [{ ru: 46, rf: -84, rh: 0, rHand: 'pinch', head: 2 }, 320],
+    [{ ru: 50, rf: -90, rh: 0, rHand: 'pinch', head: 3 }, 240],
+    [{}, 300]
   ),
+
+  // النهاردة: صباع بينزل على الأرض
   naharda: A(
-    [{ LeftArm: { dir: [0.35, -0.55, 0.6] }, LeftForeArm: { dir: [0.1, 0.3, 0.9] }, RightArm: { dir: [-0.35, -0.55, 0.6] }, RightForeArm: { dir: [-0.1, 0.3, 0.9] }, ...OPEN('Left'), ...OPEN('Right') }, 300],
-    [{ LeftArm: { dir: [0.35, -0.65, 0.55] }, LeftForeArm: { dir: [0.1, 0.05, 0.95] }, RightArm: { dir: [-0.35, -0.65, 0.55] }, RightForeArm: { dir: [-0.1, 0.05, 0.95] }, Head: { rot: [0.08, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300]
+    [{ ru: 92, rf: -34, rh: 0, rHand: 'point', head: 5 }, 340],
+    [{ ru: 98, rf: -26, rh: 0, rHand: 'point', nod: 5, head: 6 }, 260],
+    [{}, 320]
   ),
+
+  // بكرة: صباع بيروح لفوق وورا الكتف
   bokra: A(
-    [{ RightArm: { dir: [-0.4, -0.5, 0.4] }, RightForeArm: { dir: [0.1, 0.6, 0.5] }, RightHand: { rot: [0, 0, 0.2] }, ...THUMB('Right') }, 320],
-    [{ RightArm: { dir: [-0.35, -0.35, 0.55] }, RightForeArm: { dir: [-0.1, 0.2, 0.9] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0.04, 0, 0] }, ...THUMB('Right') }, 320]
+    [{ ru: 46, rf: -92, rh: 0, rHand: 'point', head: 0 }, 340],
+    [{ ru: 92, rf: -108, rh: 0, rHand: 'point', head: -3 }, 300],
+    [{}, 320]
   ),
-
 };
 
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-const easeInOut = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
-
-const lerpPose = (a, b, e) => {
-  const out = {};
-  const names = new Set([...Object.keys(a), ...Object.keys(b)]);
-  for (const name of names) {
-    const pa = a[name] || {};
-    const pb = b[name] || {};
-    const entry = {};
-    if (pa.dir || pb.dir) {
-      const da = pa.dir || [0, -1, 0];
-      const db = pb.dir || [0, -1, 0];
-      entry.dir = [
-        da[0] + (db[0] - da[0]) * e,
-        da[1] + (db[1] - da[1]) * e,
-        da[2] + (db[2] - da[2]) * e,
-      ];
-    }
-    if (pa.rot || pb.rot) {
-      const ra = pa.rot || [0, 0, 0];
-      const rb = pb.rot || [0, 0, 0];
-      entry.rot = [ra[0] + (rb[0] - ra[0]) * e, ra[1] + (rb[1] - ra[1]) * e, ra[2] + (rb[2] - ra[2]) * e];
-    }
-    if (pa.local || pb.local) {
-      const la = pa.local || [0, 0, 0];
-      const lb = pb.local || [0, 0, 0];
-      entry.local = [la[0] + (lb[0] - la[0]) * e, la[1] + (lb[1] - la[1]) * e, la[2] + (lb[2] - la[2]) * e];
-    }
-    out[name] = entry;
-  }
-  return out;
-};
-
-/** طول الحركة بالمللي ثانية — بيستخدمه التطبيق عشان يربط كلمة بكلمة. */
+/** إجمالي مدة الحركة بالميلي ثانية. */
 export function animationDuration(id) {
-  const anim = ANIMATIONS[id];
-  if (!anim) return 0;
-  return anim.reduce((sum, s) => sum + (s.dur || 0), 0);
+  const frames = ANIMATIONS[id];
+  if (!frames) return 900;
+  return frames.reduce((sum, f) => sum + (f.dur || 300), 0);
 }
 
-export function createAvatar(canvas, options = {}) {
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-  } catch (err) {
-    return null;
+/* ------------------------------------------------------------------ */
+/* الرسم                                                              */
+/* ------------------------------------------------------------------ */
+
+function handMarkup(side) {
+  return `
+    <g data-part="hand-${side}" transform="translate(0,38) rotate(0)">
+      <rect x="-9.5" y="-4" width="19" height="22" rx="8.5" fill="${SKIN}"/>
+      <g class="f-open">
+        <rect x="-9" y="12" width="4.6" height="14" rx="2.3" fill="${SKIN}"/>
+        <rect x="-4" y="14" width="4.6" height="15" rx="2.3" fill="${SKIN}"/>
+        <rect x="1.2" y="14" width="4.6" height="14" rx="2.3" fill="${SKIN}"/>
+        <rect x="6" y="12" width="4.2" height="12" rx="2.1" fill="${SKIN}"/>
+        <rect x="-14.2" y="-2" width="5.2" height="13" rx="2.6" fill="${SKIN}" transform="rotate(20 -11.6 4)"/>
+      </g>
+      <g class="f-flat">
+        <rect x="-9.5" y="12" width="19" height="13" rx="5" fill="${SKIN}"/>
+      </g>
+      <g class="f-point">
+        <rect x="-2.8" y="12" width="5.6" height="19" rx="2.8" fill="${SKIN}"/>
+        <rect x="-9" y="11" width="17" height="10" rx="5" fill="${SKIN}"/>
+      </g>
+      <g class="f-thumb">
+        <rect x="-15.6" y="-8" width="6.8" height="16" rx="3.4" fill="${SKIN}" transform="rotate(-20 -12.2 0)"/>
+        <rect x="-8.5" y="11" width="17" height="11" rx="5.5" fill="${SKIN}"/>
+      </g>
+      <g class="f-pinch">
+        <rect x="-3.2" y="12" width="5.4" height="16" rx="2.7" fill="${SKIN}"/>
+        <rect x="-13.6" y="3" width="5.8" height="14" rx="2.9" fill="${SKIN}" transform="rotate(36 -10.7 10)"/>
+      </g>
+      <g class="f-fist">
+        <rect x="-9.5" y="1" width="19" height="10" rx="5" fill="${SKIN_DARK}" opacity=".4"/>
+        <rect x="-13.4" y="-1" width="6.4" height="12" rx="3.2" fill="${SKIN}"/>
+      </g>
+    </g>`;
+}
+
+function armMarkup(side) {
+  const px = side === 'l' ? 86 : 154;
+  return `
+    <g data-part="arm-${side}" transform="translate(${px},170) rotate(0)">
+      <path d="M-11 -12 q11 -5 22 0 l-1 50 q-10 4 -20 0 z" fill="#3d6aae"/>
+      <path d="M-10 6 q10 3 20 0" fill="none" stroke="#2f5594" stroke-width="1.1" opacity=".5"/>
+      <g data-part="fore-${side}" transform="translate(0,42) rotate(0)">
+        <rect x="-9.6" y="-6" width="19.2" height="44" rx="9.6" fill="#345c9c"/>
+        <rect x="-9.6" y="-6" width="19.2" height="7" rx="3.5" fill="#2b4d86" opacity=".5"/>
+        ${handMarkup(side)}
+      </g>
+    </g>`;
+}
+
+const CHARACTER = `
+<svg viewBox="0 0 240 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" role="img" aria-label="شخصية جسور">
+  <defs>
+    <linearGradient id="jkt" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4c7ec6"/>
+      <stop offset="1" stop-color="#2f5594"/>
+    </linearGradient>
+    <linearGradient id="hairg" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="${HAIR_LIGHT}"/>
+      <stop offset="1" stop-color="${HAIR}"/>
+    </linearGradient>
+    <radialGradient id="blushg" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ef9d8d" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#ef9d8d" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <style>
+    [data-shape="open"] .f-open{display:inline}
+    [data-shape="flat"] .f-flat{display:inline}
+    [data-shape="point"] .f-point{display:inline}
+    [data-shape="thumb"] .f-thumb{display:inline}
+    [data-shape="pinch"] .f-pinch{display:inline}
+    [data-shape="fist"] .f-fist{display:inline}
+    .f-open,.f-flat,.f-point,.f-thumb,.f-pinch,.f-fist{display:none}
+    .eyes{transform-box:fill-box;transform-origin:center;animation:blink 5.6s infinite}
+    @keyframes blink{0%,96%,100%{transform:scaleY(1)}98%{transform:scaleY(.08)}}
+    @media (prefers-reduced-motion: reduce){.eyes{animation:none}}
+  </style>
+
+  <ellipse cx="120" cy="352" rx="56" ry="9" fill="#0f2b4a" opacity=".10"/>
+
+  <g data-part="body">
+    <!-- البنطلون -->
+    <rect x="97" y="226" width="21" height="100" rx="9" fill="${JEANS}"/>
+    <rect x="122" y="226" width="21" height="100" rx="9" fill="${JEANS}"/>
+    <rect x="95" y="224" width="50" height="18" rx="8" fill="${JEANS}"/>
+    <path d="M120 232 v52" stroke="${JEANS_LIGHT}" stroke-width="1.4" opacity=".45"/>
+    <!-- السنيكرز -->
+    <path d="M92 316 h24 a8 8 0 018 8 v4 a6 6 0 01-6 6 H92 a6 6 0 01-6-6 v-5 a7 7 0 016-7z" fill="${SHOE}"/>
+    <path d="M116 316 h24 a7 7 0 017 7 v5 a6 6 0 01-6 6 h-26 a6 6 0 01-6-6 v-4 a8 8 0 017-8z" fill="${SHOE}"/>
+    <path d="M86 328 h38 v5 a4 4 0 01-4 4 H90 a4 4 0 01-4-4z" fill="${SOLE}"/>
+    <path d="M112 328 h40 v5 a4 4 0 01-4 4 h-32 a4 4 0 01-4-4z" fill="${SOLE}"/>
+    <path d="M95 322 q6 3 12 0" fill="none" stroke="${SOLE}" stroke-width="1.4"/>
+    <path d="M119 322 q6 3 12 0" fill="none" stroke="${SOLE}" stroke-width="1.4"/>
+
+    <!-- التي شيرت الأبيض -->
+    <path d="M104 152 h32 v88 h-32 z" fill="#f7fafc"/>
+    <!-- الجاكيت الجينز -->
+    <path d="M120 148 C103 148 89 154 86 166 L82 226 C81 234 86 240 94 240 L146 240 C154 240 159 234 158 226 L154 166 C151 154 137 148 120 148 Z" fill="url(#jkt)"/>
+    <!-- فتحة الجاكيت: التي شيرت باين في النص -->
+    <path d="M112 149 L120 182 L128 149 Z" fill="#f7fafc"/>
+    <path d="M115.6 182 h8.8 v56 h-8.8 z" fill="#f7fafc"/>
+    <path d="M115 182 v56" stroke="#dbe6f2" stroke-width="1.2"/>
+    <path d="M125 182 v56" stroke="#dbe6f2" stroke-width="1.2"/>
+    <!-- ياقة الجاكيت -->
+    <path d="M110 148 L120 184 L95 172 Z" fill="#2b4d86"/>
+    <path d="M130 148 L120 184 L145 172 Z" fill="#2b4d86"/>
+    <path d="M110 148 L120 184" stroke="#7ba4dd" stroke-width="1.2" opacity=".65"/>
+    <path d="M130 148 L120 184" stroke="#7ba4dd" stroke-width="1.2" opacity=".65"/>
+    <!-- جيوب بخياطة -->
+    <rect x="92" y="192" width="19" height="17" rx="4" fill="none" stroke="#7ba4dd" stroke-width="1.3" opacity=".8"/>
+    <rect x="129" y="192" width="19" height="17" rx="4" fill="none" stroke="#7ba4dd" stroke-width="1.3" opacity=".8"/>
+    <path d="M88 230 h30 M152 230 h-30" stroke="#7ba4dd" stroke-width="1.2" opacity=".45"/>
+  </g>
+
+  ${armMarkup('l')}
+  ${armMarkup('r')}
+
+  <g data-part="head" transform="rotate(0 120 140)">
+    <!-- رقبة -->
+    <rect x="111" y="126" width="18" height="30" rx="8" fill="${SKIN_DARK}"/>
+    <!-- شعر ورا -->
+    <path d="M120 40 C90 40 70 62 68 92 C66 120 70 146 80 158 C86 165 98 166 102 158 C92 148 88 132 88 112 C88 90 100 74 120 74 C140 74 152 90 152 112 C152 132 148 148 138 158 C142 166 154 165 160 158 C170 146 174 120 172 92 C170 62 150 40 120 40 Z" fill="url(#hairg)"/>
+    <!-- ودان -->
+    <ellipse cx="85" cy="106" rx="5.5" ry="8.5" fill="${SKIN_DARK}"/>
+    <ellipse cx="155" cy="106" rx="5.5" ry="8.5" fill="${SKIN_DARK}"/>
+    <!-- الوش -->
+    <path d="M120 56 C101 56 89 72 89 98 C89 124 101 146 120 146 C139 146 151 124 151 98 C151 72 139 56 120 56 Z" fill="${SKIN}"/>
+    <!-- شعر قدام: غرة مايلة على جنب -->
+    <path d="M120 54 C99 54 85 68 84 92 C88 76 99 65 113 63 C127 61 140 68 147 80 C151 88 151 97 149 105 C155 95 156 82 151 72 C145 60 134 54 120 54 Z" fill="url(#hairg)"/>
+    <path d="M86 84 C96 64 116 56 134 60 C142 62 148 68 151 76 C143 66 128 62 114 66 C102 70 93 76 86 84 Z" fill="${HAIR_LIGHT}"/>
+    <path d="M92 72 C104 60 122 56 136 62 C124 62 108 68 98 80 C94 86 92 92 92 98 C89 90 89 80 92 72 Z" fill="${HAIR_DARK}" opacity=".3"/>
+    <!-- حواجب -->
+    <g class="brows">
+      <path d="M99 90 q7 -5 15 -1" fill="none" stroke="${HAIR_DARK}" stroke-width="3.4" stroke-linecap="round"/>
+      <path d="M126 89 q8 -4 15 1" fill="none" stroke="${HAIR_DARK}" stroke-width="3.4" stroke-linecap="round"/>
+    </g>
+    <!-- عيون -->
+    <g class="eyes">
+      <ellipse cx="106" cy="104" rx="8.8" ry="9.8" fill="#fff"/>
+      <ellipse cx="134" cy="104" rx="8.8" ry="9.8" fill="#fff"/>
+      <circle cx="106" cy="105" r="5.3" fill="#4a3626"/>
+      <circle cx="134" cy="105" r="5.3" fill="#4a3626"/>
+      <circle cx="106" cy="105" r="2.4" fill="#221812"/>
+      <circle cx="134" cy="105" r="2.4" fill="#221812"/>
+      <circle cx="108.3" cy="102.3" r="1.8" fill="#fff"/>
+      <circle cx="136.3" cy="102.3" r="1.8" fill="#fff"/>
+    </g>
+    <!-- خدود -->
+    <ellipse cx="97" cy="121" rx="10" ry="7" fill="url(#blushg)"/>
+    <ellipse cx="143" cy="121" rx="10" ry="7" fill="url(#blushg)"/>
+    <!-- مناخير -->
+    <path d="M120 111 q3 6 -1 8" fill="none" stroke="${SKIN_DARK}" stroke-width="2" stroke-linecap="round"/>
+    <!-- بق -->
+    <path d="M112 128 q8 9 16 0" fill="none" stroke="#b4573f" stroke-width="2.8" stroke-linecap="round"/>
+  </g>
+</svg>`;
+
+/* ------------------------------------------------------------------ */
+/* التشغيل                                                            */
+/* ------------------------------------------------------------------ */
+
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const ease = (k) => (k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2);
+const lerp = (a, b, e) => a + (b - a) * e;
+
+const NUMERIC = ['lu', 'lf', 'lh', 'ru', 'rf', 'rh', 'head', 'nod', 'lean', 'brow'];
+
+export function createAvatar(host) {
+  if (!host || typeof document === 'undefined') return null;
+  host.innerHTML = CHARACTER;
+  const svg = host.querySelector('svg');
+  if (!svg) return null;
+
+  const parts = {
+    body: svg.querySelector('[data-part="body"]'),
+    head: svg.querySelector('[data-part="head"]'),
+    armL: svg.querySelector('[data-part="arm-l"]'),
+    armR: svg.querySelector('[data-part="arm-r"]'),
+    foreL: svg.querySelector('[data-part="fore-l"]'),
+    foreR: svg.querySelector('[data-part="fore-r"]'),
+    handL: svg.querySelector('[data-part="hand-l"]'),
+    handR: svg.querySelector('[data-part="hand-r"]'),
+  };
+
+  let current = { ...BASE };
+  let seq = null;
+  let seqIndex = 0;
+  let seqFrom = { ...BASE };
+  let seqStart = 0;
+  let held = false;
+
+  function paint(p) {
+    parts.armL.setAttribute('transform', `translate(86,170) rotate(${p.lu.toFixed(2)})`);
+    parts.armR.setAttribute('transform', `translate(154,170) rotate(${(-p.ru).toFixed(2)})`);
+    parts.foreL.setAttribute('transform', `translate(0,42) rotate(${p.lf.toFixed(2)})`);
+    parts.foreR.setAttribute('transform', `translate(0,42) rotate(${(-p.rf).toFixed(2)})`);
+    parts.handL.setAttribute('transform', `translate(0,38) rotate(${p.lh.toFixed(2)})`);
+    parts.handR.setAttribute('transform', `translate(0,38) rotate(${(-p.rh).toFixed(2)})`);
+    parts.head.setAttribute('transform', `rotate(${p.head.toFixed(2)} 120 140) translate(0 ${p.nod.toFixed(2)})`);
+    parts.body.setAttribute('transform', `rotate(${p.lean.toFixed(2)} 120 240)`);
+    parts.handL.setAttribute('data-shape', p.lHand);
+    parts.handR.setAttribute('data-shape', p.rHand);
   }
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
 
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
-
-  scene.add(new THREE.HemisphereLight(0xdff2f5, 0x0b1c20, 1.1));
-  const key = new THREE.DirectionalLight(0xfff4e6, 2.4);
-  key.position.set(1.6, 2.6, 2.4);
-  scene.add(key);
-  const fill = new THREE.DirectionalLight(0x9ad9ff, 0.7);
-  fill.position.set(-2.4, 1.2, 1.6);
-  scene.add(fill);
-  const rim = new THREE.DirectionalLight(0x59e8ca, 1.2);
-  rim.position.set(-1.0, 2.2, -2.4);
-  scene.add(rim);
-
-  const root = new THREE.Group();
-  scene.add(root);
-
-  let bones = {};
-  let boneOrder = [];
-  let rest = {};
-  let ready = false;
-  let current = {};
-  let from = {};
-  let step = null;
-  let queue = [];
-  let playing = false;
-  let frozen = false;
-  let elapsed = 0;
-  const clock = new THREE.Clock();
-  const tmpQ = new THREE.Quaternion();
-  const tmpV = new THREE.Vector3();
-  const tmpV2 = new THREE.Vector3();
-
-  function frameCamera(w, h) {
-    const aspect = w / h;
-    const vFov = (camera.fov * Math.PI) / 180;
-    const halfH = 0.66;
-    const halfW = 0.5;
-    const dV = halfH / Math.tan(vFov / 2);
-    const dH = halfW / Math.tan(vFov / 2) / aspect;
-    const d = Math.max(dV, dH);
-    camera.position.set(0, 1.42, d);
-    camera.lookAt(0, 1.36, 0);
-  }
-
-  function resize() {
-    const parent = canvas.parentElement;
-    const w = Math.max(1, parent.clientWidth);
-    const h = Math.max(1, parent.clientHeight);
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    frameCamera(w, h);
-    camera.updateProjectionMatrix();
-  }
-
-  function applyPose(target) {
-    if (!ready) return;
-    for (const bone of boneOrder) {
-      bone.quaternion.copy(rest[bone.userData.poseName]);
-    }
-    root.updateMatrixWorld(true);
-
-    for (const bone of boneOrder) {
-      const entry = target[bone.userData.poseName];
-      if (!entry) continue;
-
-      if (entry.local) {
-        bone.quaternion.multiply(tmpQ.setFromEuler(new THREE.Euler(entry.local[0], entry.local[1], entry.local[2], 'XYZ')));
-        bone.updateWorldMatrix(false, false);
-        continue;
-      }
-
-      // اتجاه عالمي مطلوب للعضم
-      let worldRot = null;
-      if (entry.dir) {
-        const child = bone.children.find((c) => c.isBone) || bone.children[0];
-        if (child) {
-          bone.updateWorldMatrix(true, false);
-          child.updateWorldMatrix(false, false);
-          tmpV.setFromMatrixPosition(bone.matrixWorld);
-          tmpV2.setFromMatrixPosition(child.matrixWorld);
-          const dirNow = tmpV2.sub(tmpV).normalize();
-          const dirWant = new THREE.Vector3(entry.dir[0], entry.dir[1], entry.dir[2]).normalize();
-          worldRot = new THREE.Quaternion().setFromUnitVectors(dirNow, dirWant);
-        }
-      }
-      if (entry.rot) {
-        const r = new THREE.Quaternion().setFromEuler(new THREE.Euler(entry.rot[0], entry.rot[1], entry.rot[2], 'XYZ'));
-        worldRot = worldRot ? r.multiply(worldRot) : r;
-      }
-      if (!worldRot) continue;
-
-      bone.parent.updateWorldMatrix(true, false);
-      const parentQ = bone.parent.getWorldQuaternion(new THREE.Quaternion());
-      // localDelta = parentQ⁻¹ * worldRot * parentQ
-      const localDelta = parentQ.clone().invert().multiply(worldRot).multiply(parentQ);
-      bone.quaternion.premultiply(localDelta);
-      bone.updateWorldMatrix(false, false);
-    }
-    root.updateMatrixWorld(true);
-  }
-
-  function play(id) {
-    const anim = ANIMATIONS[id];
-    if (!anim) return false;
-    if (!ready) {
-      const last = anim[Math.floor(anim.length / 2)];
-      pendingPose = last.to;
-      return true;
-    }
-    queue = anim.map((s) => ({ to: s.to, dur: s.dur }));
-    step = null;
-    playing = true;
-    frozen = false;
-    return true;
-  }
-
-  let pendingPose = null;
-
-  function showPose(target) {
-    queue = [];
-    step = null;
-    playing = false;
-    frozen = true;
-    current = target;
-    if (ready) applyPose(target);
-    else pendingPose = target;
-  }
-
-  function tick() {
-    const dt = Math.min(0.05, clock.getDelta());
-    elapsed += dt;
-
-    if (ready) {
-      if (!step && queue.length) {
-        step = queue.shift();
-        from = current;
-        step.t = 0;
-      }
-      if (step) {
-        step.t += dt * 1000;
-        const k = clamp(step.t / step.dur, 0, 1);
-        const e = easeInOut(k);
-        current = lerpPose(from, step.to, e);
-        applyPose(current);
+  function tick(now) {
+    if (seq) {
+      const frame = seq[seqIndex];
+      if (frame) {
+        const k = clamp01((now - seqStart) / Math.max(1, frame.dur || 300));
+        const e = ease(k);
+        const next = {};
+        for (const key of NUMERIC) next[key] = lerp(seqFrom[key], frame.to[key], e);
+        next.lHand = k < 0.55 ? seqFrom.lHand : frame.to.lHand;
+        next.rHand = k < 0.55 ? seqFrom.rHand : frame.to.rHand;
+        current = next;
+        paint(current);
         if (k >= 1) {
-          step = null;
-          if (!queue.length) playing = false;
+          seqFrom = { ...frame.to };
+          seqIndex += 1;
+          seqStart = now;
+          if (seqIndex >= seq.length) {
+            seq = null;
+            current = { ...BASE };
+          }
         }
-      } else if (!playing && !frozen) {
-        const t = elapsed;
-        const idle = { ...BASE };
-        idle.Spine2 = { rot: [0.02, 0, Math.sin(t * 0.5) * 0.02] };
-        idle.Head = { rot: [Math.sin(t * 0.5) * 0.02, Math.sin(t * 0.33) * 0.06, 0] };
-        idle.LeftArm = { dir: [0.24 + Math.sin(t * 0.9) * 0.01, -0.95, 0.06] };
-        idle.RightArm = { dir: [-0.24 - Math.sin(t * 0.9) * 0.01, -0.95, 0.06] };
-        current = idle;
-        applyPose(current);
+      } else {
+        seq = null;
       }
+    } else if (!held) {
+      // تنفس هادي في وضع الاستراحة
+      const t = now / 1000;
+      const p = { ...BASE };
+      p.nod = Math.sin(t * 1.1) * 1.6;
+      p.lean = Math.sin(t * 0.7) * 0.8;
+      p.head = Math.sin(t * 0.9) * 1.2;
+      p.lu = BASE.lu + Math.sin(t * 1.1) * 1.2;
+      p.ru = BASE.ru + Math.sin(t * 1.1) * 1.2;
+      current = p;
+      paint(current);
     }
-
-    renderer.render(scene, camera);
     requestAnimationFrame(tick);
   }
 
-  const loader = new GLTFLoader();
-  loader.load(
-    MODEL_URL,
-    (gltf) => {
-      const model = gltf.scene;
-      model.rotation.y = MODEL_FACING;
-      model.traverse((o) => {
-        if (o.isMesh || o.isSkinnedMesh) {
-          o.frustumCulled = false;
-          if (o.material) {
-            o.material.envMapIntensity = 0.6;
-          }
-        }
-      });
-
-      model.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(model);
-      const height = Math.max(0.1, box.max.y - box.min.y);
-      const scale = 1.72 / height;
-      model.scale.setScalar(scale);
-      model.updateMatrixWorld(true);
-      box.setFromObject(model);
-      model.position.y -= box.min.y;
-
-      root.add(model);
-      root.updateMatrixWorld(true);
-
-      model.traverse((o) => {
-        if (o.isBone) {
-          const name = o.name.replace(/^mixamorig:?/, '');
-          o.userData.poseName = name;
-          bones[name] = o;
-        }
-      });
-      boneOrder = Object.values(bones).sort((a, b) => depth(a) - depth(b));
-      for (const bone of boneOrder) rest[bone.userData.poseName] = bone.quaternion.clone();
-
-      ready = true;
-      current = pendingPose || BASE;
-      applyPose(current);
-      options.onReady?.();
-    },
-    undefined,
-    () => {
-      options.onError?.();
-    }
-  );
-
-  function depth(bone) {
-    let d = 0;
-    let p = bone.parent;
-    while (p) {
-      d += 1;
-      p = p.parent;
-    }
-    return d;
-  }
-
-  resize();
-  if (typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(resize).observe(canvas.parentElement);
-  } else {
-    window.addEventListener('resize', resize);
-  }
+  paint(current);
   requestAnimationFrame(tick);
 
   return {
-    play,
-    resize,
-    showPose,
-    get ready() {
-      return ready;
+    play(id) {
+      const frames = ANIMATIONS[id];
+      if (!frames || !frames.length) return false;
+      held = false;
+      seq = frames;
+      seqIndex = 0;
+      seqFrom = { ...current };
+      seqStart = performance.now();
+      return true;
     },
-    bones: () => bones,
+    /** يثبّت وضعية واحدة (للاختبار وللعرض الثابت). */
+    showPose(p) {
+      seq = null;
+      held = true;
+      current = { ...BASE, ...p };
+      paint(current);
+    },
+    /** يرجع للحركة الحية. */
+    resume() {
+      held = false;
+      seq = null;
+    },
+    /** اليدين بس — مفيد لاختبار شكل الكف. */
+    setHands(lHand, rHand) {
+      held = true;
+      current = { ...current, lHand: lHand || 'open', rHand: rHand || 'open' };
+      paint(current);
+    },
   };
 }

@@ -1,32 +1,27 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-mode="talk">
 <head>
   <meta charset="utf-8" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#071518" />
-  <meta name="description" content="جسور — نموذج أولي لتطبيق تواصل بالكلام المكتوب وأفاتار بيشير جمل محدودة، ووضع مكالمة." />
+  <meta name="theme-color" content="#f2f6fb" />
+  <meta name="description" content="جسور — نموذج أولي لتطبيق تواصل بالكلام المكتوب وشخصية بتشير جمل محدودة، ووضع مكالمة." />
   <title>جسور — نموذج أولي</title>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
+      <button id="menuBtn" class="icon-btn" type="button" aria-label="عن التطبيق">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
       <div class="brand">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <path d="M4.5 22.5c0-6.2 5.2-11 11.5-11s11.5 4.8 11.5 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M2 22.5h28" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-          <path d="M11 22.5v-5M16 22.5v-7M21 22.5v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
-        </svg>
-        <div class="brand-text">
-          <h1>جسور</h1>
-          <p>تواصل بالإشارة</p>
-        </div>
+        <h1>جسور</h1>
+        <p>تواصل بالإشارة</p>
       </div>
-      <button id="aboutBtn" class="proto-pill" type="button">
-        <span class="dot" aria-hidden="true"></span>
-        نموذج أولي
+      <button id="aboutBtn" class="icon-btn" type="button" aria-label="إيه اللي شغال فعلاً؟">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5.5M12 7.6v.2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
       </button>
     </header>
 
@@ -40,11 +35,14 @@
       <span id="callbarText">المكالمة على سبيكر تليفونك — التطبيق مساعد جنبها</span>
     </p>
 
-    <main class="stage">
-      <div class="avatar-wrap">
-        <canvas id="avatarCanvas"></canvas>
-        <p class="avatar-hint" id="avatarHint" hidden></p>
-      </div>
+    <div class="hero">
+      <main class="stage">
+        <div class="city" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <div class="avatar-wrap">
+          <div id="avatarCanvas" class="avatar-svg"></div>
+          <p class="avatar-hint" id="avatarHint" hidden></p>
+        </div>
+      </main>
 
       <div class="selfview" id="selfview" data-state="idle" role="button" tabindex="0" aria-label="تشغيل الكاميرا">
         <video id="selfcam" playsinline muted autoplay></video>
@@ -55,7 +53,7 @@
           </svg>
           <span>دوس<br/>لتشغيل<br/>الكاميرا</span>
         </button>
-        <span class="selfview-tag" aria-hidden="true">أنت</span>
+        <span class="selfview-tag" aria-hidden="true">كاميرتك</span>
       </div>
 
       <section class="caption" id="caption" data-state="idle" aria-live="polite">
@@ -63,29 +61,62 @@
         <p class="caption-line" id="captionText">اضغط الميكروفون واتكلم… الكلام هيظهر هنا.</p>
         <p class="caption-sign" id="captionSign" hidden></p>
       </section>
-    </main>
+    </div>
+
+    <form class="type-form" id="typeForm" autocomplete="off">
+      <input id="typeInput" type="text" inputmode="text" placeholder="أو اكتب الجملة هنا" aria-label="اكتب الجملة" />
+      <button class="send" type="submit" aria-label="إرسال">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M20 12L5 19l3.2-7L5 5z" fill="currentColor" transform="scale(-1,1) translate(-24,0)"/>
+        </svg>
+      </button>
+    </form>
+
+    <div class="strip">
+      <div class="chips" id="chips" aria-label="جمل الشخصية"></div>
+      <div class="chips call-board" id="callBoard" aria-label="لوحة جمل المكالمة" hidden></div>
+    </div>
 
     <footer class="dock">
       <div class="dock-row">
-        <button class="mic" id="micBtn" type="button" aria-pressed="false" aria-label="تشغيل الميكروفون">
-          <span class="mic-ring" aria-hidden="true"></span>
-          <svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
+        <button class="dock-btn" id="cameraBtn" type="button" aria-label="تشغيل الكاميرا">
+          <span class="dock-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="12" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15 11l5-2.5v7L15 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </span>
+          <span class="dock-label">الكاميرا</span>
         </button>
-        <form class="type-form" id="typeForm" autocomplete="off">
-          <input id="typeInput" type="text" inputmode="text" placeholder="أو اكتب الجملة هنا" aria-label="اكتب الجملة" />
-          <button class="send" type="submit" aria-label="إرسال">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 12L5 19l3.2-7L5 5z" fill="currentColor" transform="scale(-1,1) translate(-24,0)"/>
-            </svg>
+        <button class="dock-btn" id="voiceBtn" type="button" aria-label="نطق آخر جملة">
+          <span class="dock-icon">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l4 3.5v-11L7 10z" fill="currentColor"/><path d="M15.5 9a4 4 0 010 6M18 6.5a7.5 7.5 0 010 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </span>
+          <span class="dock-label">نطق</span>
+        </button>
+        <div class="dock-pill">
+          <button class="dock-btn" id="signsBtn" type="button" aria-label="جمل الإشارة">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 13V6.5a1.5 1.5 0 013 0V12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                <path d="M12 12V5.5a1.5 1.5 0 013 0V12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                <path d="M15 12V8a1.5 1.5 0 013 0v7a6 6 0 01-6 6h-1a5 5 0 01-4-2l-3-4a1.6 1.6 0 012.4-2L9 15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <span class="dock-label">الإشارة</span>
           </button>
-        </form>
+          <button class="dock-btn mic" id="micBtn" type="button" aria-pressed="false" aria-label="تشغيل الميكروفون">
+            <span class="dock-icon">
+              <span class="mic-ring" aria-hidden="true"></span>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="dock-label">تفعيل الكلام</span>
+          </button>
+          <span class="pill-label" aria-hidden="true">ترجمة فورية</span>
+        </div>
       </div>
-      <div class="chips" id="chips" aria-label="جمل الأفاتار"></div>
-      <div class="chips call-board" id="callBoard" aria-label="لوحة جمل المكالمة" hidden></div>
-      <p class="footnote" id="footnote">نسخة تجريبية للعرض: الأفاتار بيشير من قاموس محدود، مش ترجمة إشارة كاملة. <span id="buildTag" dir="ltr"></span></p>
+      <p class="footnote" id="footnote">نسخة تجريبية للعرض: الشخصية بتشير من قاموس محدود، مش ترجمة إشارة كاملة.</p>
+      <p class="buildline">نسخة <span id="buildTag" dir="ltr"></span></p>
     </footer>
   </div>
 
@@ -99,14 +130,15 @@
         <p class="lead">دي نسخة أولية بتوضح شكل الفكرة، مش التطبيق النهائي.</p>
         <ul class="ok">
           <li>الكلام العربي بيتحول لمكتوب على الشاشة لحظيًا (تعرّف كلام في المتصفح).</li>
-          <li>أفاتار ثلاثي الأبعاد بيشير: لو الكلام جملة من القايمة بيشيرها كاملة، ولو جملة عادية بيشير كل كلمة يعرفها من القاموس بالترتيب، والباقي بيتكتب بس.</li>
+          <li>شخصية ثنائية الأبعاد بتشير: لو الكلام جملة من القايمة بتشيرها كاملة، ولو جملة عادية بتشير كل كلمة يعرفها من القاموس بالترتيب، والباقي بيتكتب بس.</li>
           <li>في وضع المكالمة: بتكتب أو تختار جملة، والتطبيق بينطقها بصوت عالي للطرف التاني.</li>
           <li>كاميرا صغيرة للطرف التاني زي الفيديو كول.</li>
         </ul>
         <p class="no-title">اللي لسه مش موجود:</p>
         <ul class="no">
-          <li>مفيش ترجمة إشارة من الكاميرا: الأفاتار بيشير هو، لكنه مش بيقرأ إشاراتك.</li>
-          <li>مفيش قواعد لغة إشارة: الترتيب هو ترتيب الكلام العادي كلمة ورا كلمة، والقاموس محدود (32 كلمة وجملة)، فكلمات كتير بتتكتب من غير إشارة.</li>
+          <li>مفيش ترجمة إشارة من الكاميرا: الشخصية بتشير هي، لكنها مش بتقرأ إشاراتك.</li>
+          <li>مفيش قواعد لغة إشارة: الترتيب هو ترتيب الكلام العادي كلمة ورا كلمة، والقاموس محدود، فكلمات كتير بتتكتب من غير إشارة.</li>
+          <li>حركات الإيدين تقديرات تقريبية للإشارة، مش إشارة مصرية موثقة.</li>
           <li>التطبيق مش بيعمل مكالمة بنفسه: المكالمة على تليفونك، وهو بيكتب وينطق ويسمع جنبها.</li>
         </ul>
         <p class="note">النسخة الحقيقية محتاجة بيانات لغة إشارة مصرية، موديل تعرّف على الإشارة، وفريق بيشتغل عليها — ده اللي بياخد وقت وفلوس.</p>
@@ -114,7 +146,6 @@
     </div>
   </div>
 
-  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
   <script>
     // النسخة بتتقرأ من version.json بطلب ممنوع يتخزن، فالملفات الجديدة بتوصل دايمًا.
     (function () {
@@ -133,7 +164,7 @@
         app.src = './app.js?v=' + v;
         document.body.appendChild(app);
         var tag = document.getElementById('buildTag');
-        if (tag) tag.textContent = 'نسخة ' + v;
+        if (tag) tag.textContent = v;
         document.documentElement.setAttribute('data-build', v);
       }
       fetch('./version.json?t=' + t, { cache: 'no-store' })
