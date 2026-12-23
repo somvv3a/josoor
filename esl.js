@@ -117,6 +117,7 @@ export async function createSignSession({ video, onStatus, onSign, onTick, onCov
   let frames = [];
   let windowStart = 0;
   let cooldownUntil = 0;
+  let pendingRecord = null;
 
   function coverageOf(poseRes, handRes) {
     const p = poseRes.landmarks && poseRes.landmarks[0];
@@ -170,6 +171,21 @@ export async function createSignSession({ video, onStatus, onSign, onTick, onCov
     const captured = frames;
     frames = [];
     windowStart = ts;
+
+    // وضع التعليم: بنرجّع المقطع بدل ما نتوقع
+    if (pendingRecord) {
+      const resolve = pendingRecord;
+      pendingRecord = null;
+      const n2 = captured.length || 1;
+      const cov = {
+        shoulders: captured.filter((f) => f.c.shoulders).length / n2,
+        hands: captured.filter((f) => f.c.hands > 0).length / n2,
+      };
+      cov.ok = cov.shoulders >= 0.6 && cov.hands >= 0.5;
+      resolve({ chunks: chunkMeans(captured.map((f) => f.v)), coverage: cov });
+      return;
+    }
+
     if (ts < cooldownUntil) return;
 
     // بنتأكد إن الكتفين والإيدين باينين قبل أي توقع
@@ -188,7 +204,7 @@ export async function createSignSession({ video, onStatus, onSign, onTick, onCov
     const out = session.predict(chunks);
     if (out.confidence >= THRESHOLD) {
       cooldownUntil = ts + 3200;
-      onSign?.({ classIndex: out.classIndex, confidence: out.confidence, chunks: chunks.length, frames: captured.length });
+      onSign?.({ classIndex: out.classIndex, confidence: out.confidence, chunks: chunks.length, frames: captured.length, means: chunks });
     } else {
       onStatus?.('مفيش إشارة واضحة… إشير تاني.');
     }
@@ -205,7 +221,15 @@ export async function createSignSession({ video, onStatus, onSign, onTick, onCov
       onStatus?.('الكاميرا شغالة. إشير قدامها.');
       step();
     },
-    stop() { running = false; },
+    stop() { running = false; pendingRecord = null; },
+    /** بيسجّل مقطع واحد ٢.٥ ثانية ويرجّعه (لتعليم الإشارة). */
+    record() {
+      return new Promise((resolve) => {
+        frames = [];
+        windowStart = performance.now();
+        pendingRecord = resolve;
+      });
+    },
     get running() { return running; },
   };
   return session;

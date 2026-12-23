@@ -1,10 +1,10 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1920';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1920';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1920';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1920';
-import { loadClips, clipUrl } from './clips.js?v=20261223-1920';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1920';
+import { SIGNS } from './signs.js?v=20261223-1930';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1930';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1930';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1930';
+import { loadClips, clipUrl } from './clips.js?v=20261223-1930';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1930';
 
 const $ = (id) => document.getElementById(id);
 
@@ -647,8 +647,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1920');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1920');
+    const esl = await import('./esl.js?v=20261223-1930');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1930');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -673,8 +673,17 @@ function stopSignRecognition() {
 }
 
 function handleCameraSign(result) {
-  const meta = ESL_LABELS[result.classIndex] || null;
-  const pct = Math.round((result.confidence || 0) * 100);
+  // عيّناته هو الأول، والموديل الجاهز بديل
+  let meta = ESL_LABELS[result.classIndex] || null;
+  let conf = result.confidence || 0;
+  if (result.means && result.means.length) {
+    const mine = matchPersonal(result.means);
+    if (mine) {
+      const found = ESL_LABELS.find((l) => String(l.id) === String(mine.signId));
+      if (found) { meta = found; conf = mine.score; }
+    }
+  }
+  const pct = Math.round((conf || 0) * 100);
   const entry = meta && meta.sign ? signById(meta.sign) : null;
   const reply = entry ? replyFor(entry.sign) : null;
   const text = reply
@@ -732,6 +741,110 @@ async function playReplyClip(signId) {
   playReplyClip.timer = setTimeout(restore, Math.max(1500, (Number(item.seconds) || 3) * 1000 + 500));
   return true;
 }
+
+/* ------------------------------------------------------------------ */
+/* علّمني إشاراتك: عيّنات منه هو، على الجهاز                            */
+/* ------------------------------------------------------------------ */
+
+const teachPanel = $('teachPanel');
+const teachList = $('teachList');
+const teachProgress = $('teachProgress');
+const teachHint = $('teachHint');
+const teachBtn = $('teachBtn');
+let teaching = false;
+
+function refreshTeachProgress() {
+  const n = taughtCount();
+  if (teachProgress) {
+    teachProgress.textContent = n
+      ? `علّمتني ${n} من ${ESL_LABELS.length} إشارة.`
+      : 'لسه ما علّمتنيش حاجة.';
+  }
+  if (!teachList) return;
+  const mine = new Map(taughtSigns().map((t) => [t.id, t.samples]));
+  for (const row of teachList.querySelectorAll('.teach-row')) {
+    const id = row.dataset.sign;
+    const n = mine.get(id) || 0;
+    row.dataset.done = n ? '1' : '0';
+    const small = row.querySelector('small');
+    if (small) small.textContent = n ? `${n} عيّنة` : 'مش متعلّمة';
+  }
+}
+
+function buildTeachList() {
+  if (!teachList) return;
+  const frag = document.createDocumentFragment();
+  for (const label of ESL_LABELS) {
+    const row = document.createElement('div');
+    row.className = 'teach-row';
+    row.dataset.sign = String(label.id);
+    row.dataset.done = '0';
+    row.innerHTML = `<strong></strong><small>مش متعلّمة</small><button type="button" data-act="rec">علّم</button><button type="button" data-act="del">امسح</button>`;
+    row.querySelector('strong').textContent = label.ar;
+    row.querySelector('[data-act="rec"]').addEventListener('click', () => teachSign(row, label));
+    row.querySelector('[data-act="del"]').addEventListener('click', () => {
+      removeSign(String(label.id));
+      refreshTeachProgress();
+    });
+    frag.appendChild(row);
+  }
+  teachList.appendChild(frag);
+  refreshTeachProgress();
+}
+
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function teachSign(row, label) {
+  if (teaching) return;
+  if (!eslSession || selfview.dataset.state !== 'on') {
+    teachHint.textContent = 'شغّل الكاميرا الأول من مربع الكاميرا، وبعدين علّمني.';
+    return;
+  }
+  teaching = true;
+  row.dataset.recording = '1';
+  const btn = row.querySelector('[data-act="rec"]');
+  const old = btn.textContent;
+  btn.disabled = true;
+  try {
+    for (let i = 1; i <= 3; i++) {
+      for (const n of [3, 2, 1]) {
+        teachHint.textContent = `استعد… ${n}`;
+        await wait(700);
+      }
+      teachHint.textContent = `إشير دلوقتي — عيّنة ${i} من ٣`;
+      const rec = await eslSession.record();
+      if (!rec.coverage.ok) {
+        teachHint.textContent = 'مش شايف إيديك. ابعد الموبايل وبيّن إيديك، وهنعيد العيّنة.';
+        i -= 1;
+        await wait(1400);
+        continue;
+      }
+      addSample(String(label.id), label.ar, rec.chunks);
+      teachHint.textContent = `تم ✓ (${i} من ٣)`;
+      refreshTeachProgress();
+      await wait(500);
+    }
+    teachHint.textContent = `خلصت «${label.ar}». جرّبها في الكاميرا.`;
+  } catch (e) {
+    teachHint.textContent = 'حصلت مشكلة في التسجيل. جرّب تاني.';
+  } finally {
+    row.dataset.recording = '0';
+    btn.disabled = false;
+    btn.textContent = old;
+    teaching = false;
+  }
+}
+
+if (teachBtn && teachPanel) {
+  teachBtn.addEventListener('click', () => {
+    teachPanel.hidden = false;
+    if (!teachList.childElementCount) buildTeachList();
+    else refreshTeachProgress();
+  });
+}
+const teachClose = $('teachClose');
+if (teachClose) teachClose.addEventListener('click', () => { teachPanel.hidden = true; });
+if (teachPanel) teachPanel.addEventListener('click', (e) => { if (e.target === teachPanel) teachPanel.hidden = true; });
 
 function setRecogVisible(on) {
   if (recogNote) recogNote.hidden = !on;

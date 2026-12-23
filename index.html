@@ -84,7 +84,10 @@
     </form>
 
     <div class="strip">
-      <button class="speak-toggle" id="speakToggle" type="button" aria-pressed="true">الرد بصوت</button>
+      <div class="pill-row">
+        <button class="speak-toggle" id="speakToggle" type="button" aria-pressed="true">الرد بصوت</button>
+        <button class="speak-toggle" id="teachBtn" type="button">علّمني إشاراتي</button>
+      </div>
       <p class="recog-note" id="recogNote" hidden>بنجهّز التعرف على الإشارة…</p>
       <div class="chips" id="recogStrip" aria-label="إشارات الكاميرا (محاكاة)" hidden></div>
       <div class="chips" id="chips" aria-label="جمل الشخصية"></div>
@@ -133,6 +136,19 @@
       <p class="creditline" id="creditLine" hidden>مقاطع الإشارة من مجموعة ESL-55 (CC BY 4.0)</p>
       <p class="buildline">الإصدار <span id="buildTag" dir="ltr">1.0</span></p>
     </footer>
+  </div>
+
+
+  <div class="teach" id="teachPanel" hidden>
+    <div class="teach-card" role="dialog" aria-modal="true" aria-labelledby="teachTitle">
+      <div class="sheet-head">
+        <h2 id="teachTitle">علّمني إشاراتك</h2>
+        <button id="teachClose" class="sheet-close" type="button" aria-label="إغلاق">×</button>
+      </div>
+      <p class="teach-progress" id="teachProgress">لسه ما علّمتنيش حاجة.</p>
+      <p class="teach-hint" id="teachHint">اختار إشارة من القايمة. بعد العدّ التنازلي إشير ٣ مرات.</p>
+      <div class="teach-list" id="teachList"></div>
+    </div>
   </div>
 
   <div class="sheet" id="sheet" hidden>
