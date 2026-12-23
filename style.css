@@ -482,12 +482,23 @@ button, input { font-family: inherit; }
 
 .chips[hidden] { display: none; }
 
+.call-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  overflow: visible;
+  padding: 10px 0 2px;
+}
+
 .call-chip {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 13px;
-  font-size: 12px;
+  padding: 7px 10px;
+  font-size: 11.5px;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: right;
 }
 
 .call-chip svg {
