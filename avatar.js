@@ -7,8 +7,10 @@ const SKIN_DARK = '#b8794c';
 const HAIR = '#211b18';
 const HAIR_LIGHT = '#3b302c';
 const HAIR_DARK = '#100d0c';
-const JEANS = '#2b3a55';
-const JEANS_LIGHT = '#3a4d6d';
+const HOODIE = '#2f3440';
+const HOODIE_LIGHT = '#3c4250';
+const JEANS = '#333b4d';
+const JEANS_LIGHT = '#454f63';
 const SHOE = '#f8fafc';
 const SOLE = '#d9e2ee';
 
@@ -382,11 +384,11 @@ function armMarkup(side) {
   const px = side === 'l' ? 86 : 154;
   return `
     <g data-part="arm-${side}" transform="translate(${px},170) rotate(0)">
-      <circle cx="0" cy="0" r="11.5" fill="#3d6aae"/>
-      <path d="M-10.6 -3 q10.6 -4 21.2 0 l-1.6 47 q-9 3 -18 0 z" fill="#3d6aae"/>
+      <circle cx="0" cy="0" r="11.5" fill="${HOODIE}"/>
+      <path d="M-10.6 -3 q10.6 -4 21.2 0 l-1.6 47 q-9 3 -18 0 z" fill="${HOODIE}"/>
       <g data-part="fore-${side}" transform="translate(0,42) rotate(0)">
-        <circle cx="0" cy="0" r="9.9" fill="#345c9c"/>
-        <path d="M-9.9 -3 q9.9 -3.5 19.8 0 l-2.2 40 q-7.7 2.4 -15.4 0 z" fill="#345c9c"/>
+        <circle cx="0" cy="0" r="9.9" fill="${HOODIE_LIGHT}"/>
+        <path d="M-9.9 -3 q9.9 -3.5 19.8 0 l-2.2 40 q-7.7 2.4 -15.4 0 z" fill="${HOODIE_LIGHT}"/>
         ${handMarkup(side)}
       </g>
     </g>`;
@@ -395,6 +397,9 @@ function armMarkup(side) {
 const CHARACTER = `
 <svg viewBox="0 0 240 380" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax meet" role="img" aria-label="شخصية تواصل">
   <defs>
+    <linearGradient id="hood" x1=".2" y1="0" x2=".8" y2="1">
+      <stop offset="0" stop-color="#3a414f"/><stop offset=".55" stop-color="#2f3440"/><stop offset="1" stop-color="#232833"/>
+    </linearGradient>
     <linearGradient id="jkt" x1="0" y1="0" x2="0" y2="1">
       <stop offset="0" stop-color="#4c7ec6"/>
       <stop offset="1" stop-color="#2f5594"/>
@@ -424,37 +429,30 @@ const CHARACTER = `
   <ellipse cx="120" cy="352" rx="56" ry="9" fill="#0f2b4a" opacity=".10"/>
 
   <g data-part="body">
-    <!-- البنطلون -->
-    <rect x="97" y="226" width="21" height="100" rx="9" fill="${JEANS}"/>
-    <rect x="122" y="226" width="21" height="100" rx="9" fill="${JEANS}"/>
-    <rect x="95" y="224" width="50" height="18" rx="8" fill="${JEANS}"/>
-    <path d="M120 232 v52" stroke="${JEANS_LIGHT}" stroke-width="1.4" opacity=".45"/>
-    <!-- السنيكرز -->
-    <path d="M92 316 h24 a8 8 0 018 8 v4 a6 6 0 01-6 6 H92 a6 6 0 01-6-6 v-5 a7 7 0 016-7z" fill="${SHOE}"/>
-    <path d="M116 316 h24 a7 7 0 017 7 v5 a6 6 0 01-6 6 h-26 a6 6 0 01-6-6 v-4 a8 8 0 017-8z" fill="${SHOE}"/>
-    <path d="M86 328 h38 v5 a4 4 0 01-4 4 H90 a4 4 0 01-4-4z" fill="${SOLE}"/>
-    <path d="M112 328 h40 v5 a4 4 0 01-4 4 h-32 a4 4 0 01-4-4z" fill="${SOLE}"/>
-    <path d="M95 322 q6 3 12 0" fill="none" stroke="${SOLE}" stroke-width="1.4"/>
-    <path d="M119 322 q6 3 12 0" fill="none" stroke="${SOLE}" stroke-width="1.4"/>
+    <!-- بنطلون واسع (أوفرسايز) -->
+    <path d="M100 224 h40 l10 104 h-30 l-6 -70 l-8 70 h-28 z" fill="${JEANS}"/>
+    <path d="M100 224 h40 l4 26 h-48 z" fill="${JEANS_LIGHT}" opacity=".55"/>
+    <path d="M96 326 h26 v10 h-26 z" fill="${JEANS_LIGHT}" opacity=".5"/>
+    <path d="M126 326 h26 v10 h-26 z" fill="${JEANS_LIGHT}" opacity=".5"/>
+    <!-- سنيكرز -->
+    <path d="M88 336 h30 q10 0 10 9 v5 H88 q-6 0 -6 -6 v-2 q0 -6 6 -6z" fill="${SHOE}"/>
+    <path d="M122 336 h30 q6 0 6 6 v2 q0 6 -6 6 h-40 v-5 q0 -9 10 -9z" fill="${SHOE}"/>
+    <path d="M82 350 h46 v4 q0 4 -4 4 H86 q-4 0 -4 -4z" fill="${SOLE}"/>
+    <path d="M122 350 h44 v4 q0 4 -4 4 h-36 q-4 0 -4 -4z" fill="${SOLE}"/>
 
-    <!-- التي شيرت الأبيض -->
-    <path d="M104 152 h32 v88 h-32 z" fill="#f7fafc"/>
-    <!-- الجاكيت الجينز -->
-    <path d="M120 148 C103 148 89 154 86 166 L82 226 C81 234 86 240 94 240 L146 240 C154 240 159 234 158 226 L154 166 C151 154 137 148 120 148 Z" fill="url(#jkt)"/>
-    <!-- فتحة الجاكيت: التي شيرت باين في النص -->
-    <path d="M112 149 L120 182 L128 149 Z" fill="#f7fafc"/>
-    <path d="M115.6 182 h8.8 v56 h-8.8 z" fill="#f7fafc"/>
-    <path d="M115 182 v56" stroke="#dbe6f2" stroke-width="1.2"/>
-    <path d="M125 182 v56" stroke="#dbe6f2" stroke-width="1.2"/>
-    <!-- ياقة الجاكيت -->
-    <path d="M110 148 L120 184 L95 172 Z" fill="#2b4d86"/>
-    <path d="M130 148 L120 184 L145 172 Z" fill="#2b4d86"/>
-    <path d="M110 148 L120 184" stroke="#7ba4dd" stroke-width="1.2" opacity=".65"/>
-    <path d="M130 148 L120 184" stroke="#7ba4dd" stroke-width="1.2" opacity=".65"/>
-    <!-- جيوب بخياطة -->
-    <rect x="92" y="192" width="19" height="17" rx="4" fill="none" stroke="#7ba4dd" stroke-width="1.3" opacity=".8"/>
-    <rect x="129" y="192" width="19" height="17" rx="4" fill="none" stroke="#7ba4dd" stroke-width="1.3" opacity=".8"/>
-    <path d="M88 230 h30 M152 230 h-30" stroke="#7ba4dd" stroke-width="1.2" opacity=".45"/>
+    <!-- الهودي الأوفرسايز -->
+    <path d="M120 142 C100 142 84 150 80 164 L72 240 C71 250 78 256 88 256 L152 256 C162 256 169 250 168 240 L160 164 C156 150 140 142 120 142 Z" fill="url(#hood)"/>
+    <!-- الكاب (خلف الرقبة) -->
+    <path d="M96 148 q24 -14 48 0 q-6 12 -24 12 q-18 0 -24 -12z" fill="${HOODIE_LIGHT}"/>
+    <!-- فتحة الرقبة -->
+    <ellipse cx="120" cy="152" rx="17" ry="9" fill="#1b2029"/>
+    <!-- خيوط الكاب -->
+    <path d="M113 156 v18 M127 156 v18" stroke="#e8ecf3" stroke-width="1.6" stroke-linecap="round"/>
+    <circle cx="113" cy="176" r="1.8" fill="#e8ecf3"/><circle cx="127" cy="176" r="1.8" fill="#e8ecf3"/>
+    <!-- جيب الكانجرو -->
+    <path d="M98 214 q22 8 44 0 l3 26 q-25 8 -50 0z" fill="${HOODIE_LIGHT}" opacity=".85"/>
+    <!-- «تواصل» على الصدر -->
+    <text x="120" y="200" text-anchor="middle" font-family="Tajawal, system-ui, sans-serif" font-size="15" font-weight="700" fill="#f4f7fb" letter-spacing=".5">تواصل</text>
   </g>
 
   ${armMarkup('l')}
@@ -464,20 +462,26 @@ const CHARACTER = `
     <!-- رقبة -->
     <rect x="111" y="126" width="18" height="30" rx="8" fill="${SKIN_DARK}"/>
     <!-- شعر ورا -->
-    <path d="M120 40 C90 40 70 62 68 92 C66 120 70 146 80 158 C86 165 98 166 102 158 C92 148 88 132 88 112 C88 90 100 74 120 74 C140 74 152 90 152 112 C152 132 148 148 138 158 C142 166 154 165 160 158 C170 146 174 120 172 92 C170 62 150 40 120 40 Z" fill="url(#hairg)"/>
+    <path d="M120 44 C96 44 80 60 80 84 C80 92 82 98 84 102 C86 88 92 76 104 72 C118 68 134 70 144 78 C152 84 156 92 157 102 C159 96 160 88 160 82 C160 58 144 44 120 44 Z" fill="url(#hairg)"/>
+    <g fill="url(#hairg)">
+      <circle cx="94" cy="62" r="9"/><circle cx="106" cy="54" r="10"/><circle cx="120" cy="50" r="10.5"/>
+      <circle cx="134" cy="54" r="10"/><circle cx="146" cy="62" r="9"/><circle cx="88" cy="74" r="8"/>
+      <circle cx="152" cy="74" r="8"/><circle cx="100" cy="60" r="8"/><circle cx="140" cy="60" r="8"/>
+    </g>
+    <g fill="${HAIR_LIGHT}" opacity=".35">
+      <circle cx="103" cy="56" r="3.2"/><circle cx="118" cy="52" r="3.4"/><circle cx="133" cy="56" r="3.2"/>
+    </g>
     <!-- ودان -->
     <ellipse cx="85" cy="106" rx="5.5" ry="8.5" fill="${SKIN_DARK}"/>
     <ellipse cx="155" cy="106" rx="5.5" ry="8.5" fill="${SKIN_DARK}"/>
     <!-- الوش -->
-    <path d="M120 56 C101 56 89 72 89 98 C89 124 101 146 120 146 C139 146 151 124 151 98 C151 72 139 56 120 56 Z" fill="${SKIN}"/>
-    <!-- شعر قدام: غرة مايلة على جنب -->
-    <path d="M120 54 C99 54 85 68 84 92 C88 76 99 65 113 63 C127 61 140 68 147 80 C151 88 151 97 149 105 C155 95 156 82 151 72 C145 60 134 54 120 54 Z" fill="url(#hairg)"/>
-    <path d="M86 84 C96 64 116 56 134 60 C142 62 148 68 151 76 C143 66 128 62 114 66 C102 70 93 76 86 84 Z" fill="${HAIR_LIGHT}"/>
-    <path d="M92 72 C104 60 122 56 136 62 C124 62 108 68 98 80 C94 86 92 92 92 98 C89 90 89 80 92 72 Z" fill="${HAIR_DARK}" opacity=".3"/>
+    <path d="M120 54 C102 54 90 70 90 96 C90 120 100 142 120 144 C140 142 150 120 150 96 C150 70 138 54 120 54 Z" fill="${SKIN}"/>
+    <!-- خط الشعر -->
+    <path d="M92 78 C96 62 106 54 120 54 C134 54 144 62 148 78 C140 68 130 64 120 64 C110 64 100 68 92 78 Z" fill="url(#hairg)"/>
     <!-- حواجب -->
     <g class="brows">
-      <path d="M99 90 q7 -5 15 -1" fill="none" stroke="${HAIR_DARK}" stroke-width="4" stroke-linecap="round"/>
-      <path d="M126 89 q8 -4 15 1" fill="none" stroke="${HAIR_DARK}" stroke-width="4" stroke-linecap="round"/>
+      <path d="M99 90 q7 -5 15 -1" fill="none" stroke="${HAIR_DARK}" stroke-width="4.6" stroke-linecap="round"/>
+      <path d="M126 89 q8 -4 15 1" fill="none" stroke="${HAIR_DARK}" stroke-width="4.6" stroke-linecap="round"/>
     </g>
     <!-- عيون -->
     <g class="eyes">
@@ -490,14 +494,13 @@ const CHARACTER = `
       <circle cx="108.3" cy="102.3" r="1.8" fill="#fff"/>
       <circle cx="136.3" cy="102.3" r="1.8" fill="#fff"/>
     </g>
-    <!-- خدود -->
-    <ellipse cx="97" cy="121" rx="10" ry="7" fill="url(#blushg)"/>
-    <ellipse cx="143" cy="121" rx="10" ry="7" fill="url(#blushg)"/>
+    <!-- خدود خفيفة -->
+    <ellipse cx="99" cy="122" rx="9" ry="6" fill="url(#blushg)" opacity=".5"/>
     <!-- مناخير -->
     <path d="M113 112 q4 8 7 8 q4 0 7 -8" fill="none" stroke="${SKIN_DARK}" stroke-width="2.2" stroke-linecap="round"/>
     <!-- بق -->
-    <path d="M110 127 q5 -3 10 0 q5 -3 10 0 q-4 10 -10 10 q-6 0 -10 -10 z" fill="#a8523c"/>
-    <path d="M112 127 q8 2 16 0" fill="none" stroke="#8e4231" stroke-width="1.1" stroke-linecap="round"/>
+    <path d="M111 128 q9 -3 18 0 q-4 7 -9 7 q-5 0 -9 -7 z" fill="#a15a45"/>
+    <path d="M112 128 q8 2 16 0" fill="none" stroke="#8a4a37" stroke-width="1" stroke-linecap="round"/>
   </g>
 </svg>`;
 
