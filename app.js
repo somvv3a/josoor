@@ -1,10 +1,10 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1850';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1850';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1850';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1850';
-import { loadClips, clipUrl } from './clips.js?v=20261223-1850';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1850';
+import { SIGNS } from './signs.js?v=20261223-1900';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1900';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1900';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1900';
+import { loadClips, clipUrl } from './clips.js?v=20261223-1900';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1900';
 
 const $ = (id) => document.getElementById(id);
 
@@ -378,7 +378,7 @@ function camFail(kind, err) {
   const name = (err && (err.name || err.code)) || 'unknown';
   const text = CAM_ERRORS[name] || 'حصل خطأ في تشغيل الكاميرا.';
   setCamState(kind);
-  camNote(`الكاميرا: ${text} (${name})`);
+  camNote(text);
 }
 
 function detachCam() {
@@ -592,17 +592,17 @@ function speakReply(text) {
   const voice = bestArabicVoice();
   // مفيش صوت عربي على الجهاز: منقراش عربي بصوت إنجليزي، بنسيب المكتوب وبس
   if (!voice && !arabicVoices().length) return false;
-  synth.cancel();
-  const utter = new SpeechSynthesisUtterance(spellDigits(clean));
-  if (voice) utter.voice = voice;
-  utter.lang = 'ar-EG';
-  utter.rate = 0.95;
-  utter.pitch = 1;
   try {
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(spellDigits(clean));
+    if (voice) utter.voice = voice;
+    utter.lang = 'ar-EG';
+    utter.rate = 0.95;
+    utter.pitch = 1;
     synth.speak(utter);
     return true;
   } catch (e) {
-    return false;
+    return false;   // النطق مش متاح؟ الرد مكتوب وبيتشير عادي
   }
 }
 
@@ -628,17 +628,17 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1850');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1850');
+    const esl = await import('./esl.js?v=20261223-1900');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1900');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
       onSign: handleCameraSign,
-      onTick: (n) => { if (n === 1) setRecogStatus('عمّال أشوف إشارتك… كمّل.'); },
+      onTick: (n) => { if (n === 1) setRecogStatus('جاري التعرف… كمّل إشارتك.'); },
     });
     await eslSession.start(eslModel);
   } catch (err) {
-    setRecogStatus('التعرف على الإشارة مش شغال على الجهاز ده: ' + ((err && err.message) || err));
+    setRecogStatus('متصفحك مش قادر يشغّل التعرف على الإشارة. جرّب كروم أو سفاري الحديث، أو اكتب الجملة تحت.');
   } finally {
     eslBusy = false;
   }
@@ -751,7 +751,7 @@ function setMode(mode) {
   callBoard.hidden = !isCall;
   footnote.textContent = isCall
     ? 'نسخة تجريبية: المكالمة على تليفونك، والتطبيق بيكتب وينطق ويشير من قايمة جمل محددة.'
-    : 'نسخة تجريبية للعرض: الشخصية بتشير ٧١ كلمة وجملة من قاموس محدود، ومش ترجمة إشارة كاملة.';
+    : 'نسخة تجريبية: الشخصية بتشير قاموس محدود من الكلمات والجمل، ومش ترجمة إشارة كاملة.';
   if (isCall) {
     captionYou.hidden = captionYou.hidden || !captionYou.textContent;
     setCaption('المكالمة بتبدأ. الطرف التاني هيتسمع هنا، وانت بتختار جملة تتقال بصوت عالي.', 'idle');

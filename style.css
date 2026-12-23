@@ -433,7 +433,7 @@ button { font-family: inherit; }
 
 .chip {
   flex: 0 0 auto;
-  min-height: 38px;
+  min-height: 42px;
   padding: 9px 15px;
   border: 1px solid var(--line);
   border-radius: 999px;
