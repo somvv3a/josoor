@@ -704,3 +704,20 @@ html[data-mode="call"] .caption { margin-top: -26px; }
   text-align: center;
 }
 .creditline[hidden] { display: none; }
+
+.speak-toggle {
+  display: block;
+  margin: 8px auto 0;
+  padding: 5px 12px;
+  border: 1px solid var(--line, #d7e2f0);
+  border-radius: 999px;
+  background: var(--card, #fff);
+  color: var(--ink-2, #4a5a72);
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.speak-toggle[data-muted="1"] { color: #8a95a6; background: #f1f5fa; }
+.speak-toggle::before { content: '🔊 '; }
+.speak-toggle[data-muted="1"]::before { content: '🔇 '; }

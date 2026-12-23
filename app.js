@@ -1,10 +1,10 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1840';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1840';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1840';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1840';
-import { loadClips, clipUrl } from './clips.js?v=20261223-1840';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1840';
+import { SIGNS } from './signs.js?v=20261223-1850';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1850';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1850';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1850';
+import { loadClips, clipUrl } from './clips.js?v=20261223-1850';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1850';
 
 const $ = (id) => document.getElementById(id);
 
@@ -524,6 +524,7 @@ function renderCallBoard() {
 /* ------------------------------------------------------------------ */
 
 const recogNote = $('recogNote');
+const speakToggle = $('speakToggle');
 const recogStrip = $('recogStrip');
 
 function signById(id) {
@@ -565,6 +566,56 @@ let eslModel = null;
 let eslSession = null;
 let eslBusy = false;
 
+/* --- نطق الرد: صوت عربي مصري، مع كتم --- */
+
+let replyMuted = false;
+
+function arabicVoices() {
+  return voices.filter((v) => /^ar/i.test(v.lang || ''));
+}
+
+/** أفضل صوت عربي متاح: ar-EG الأول، وبعده أي ar-EG، وبعده أي عربي. */
+function bestArabicVoice() {
+  const list = arabicVoices();
+  if (!list.length) return null;
+  return (
+    list.find((v) => /^ar[-_]EG$/i.test(v.lang)) ||
+    list.find((v) => /^ar[-_]eg/i.test(v.lang)) ||
+    list.find((v) => /^ar/i.test(v.lang)) ||
+    null
+  );
+}
+
+function speakReply(text) {
+  const clean = String(text || '').trim();
+  if (!clean || replyMuted || !synth) return false;
+  const voice = bestArabicVoice();
+  // مفيش صوت عربي على الجهاز: منقراش عربي بصوت إنجليزي، بنسيب المكتوب وبس
+  if (!voice && !arabicVoices().length) return false;
+  synth.cancel();
+  const utter = new SpeechSynthesisUtterance(spellDigits(clean));
+  if (voice) utter.voice = voice;
+  utter.lang = 'ar-EG';
+  utter.rate = 0.95;
+  utter.pitch = 1;
+  try {
+    synth.speak(utter);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function setReplyMuted(muted) {
+  replyMuted = muted;
+  if (muted && synth) synth.cancel();
+  if (speakToggle) {
+    speakToggle.setAttribute('aria-pressed', String(!muted));
+    speakToggle.textContent = muted ? 'صامت — الرد مكتوب بس' : 'الرد بصوت';
+    speakToggle.dataset.muted = muted ? '1' : '0';
+  }
+}
+
 function setRecogStatus(message) {
   if (!recogNote) return;
   recogNote.hidden = !message;
@@ -577,8 +628,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1840');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1840');
+    const esl = await import('./esl.js?v=20261223-1850');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1850');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -619,6 +670,7 @@ function handleCameraSign(result) {
   } else {
     playPlan(planFor(text));
   }
+  speakReply(text);
   if (navigator.vibrate) navigator.vibrate(12);
   setRecogStatus(meta ? `آخر إشارة: ${meta.ar} · ${pct}%` : '');
 }
@@ -714,6 +766,9 @@ function setMode(mode) {
 /* ربط الأحداث                                                         */
 /* ------------------------------------------------------------------ */
 
+if (speakToggle) {
+  speakToggle.addEventListener('click', () => setReplyMuted(!replyMuted));
+}
 micBtn.addEventListener('click', toggleMic);
 modeTalk.addEventListener('click', () => setMode('talk'));
 modeCall.addEventListener('click', () => setMode('call'));
