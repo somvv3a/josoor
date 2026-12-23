@@ -1,9 +1,9 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1815';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1815';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1815';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1815';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1815';
+import { SIGNS } from './signs.js?v=20261223-1820';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1820';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1820';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1820';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1820';
 
 const $ = (id) => document.getElementById(id);
 
@@ -576,8 +576,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1815');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1815');
+    const esl = await import('./esl.js?v=20261223-1820');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1820');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -658,7 +658,7 @@ function setMode(mode) {
   callBoard.hidden = !isCall;
   footnote.textContent = isCall
     ? 'نسخة تجريبية: المكالمة على تليفونك، والتطبيق بيكتب وينطق ويشير من قايمة جمل محددة.'
-    : 'نسخة تجريبية للعرض: الشخصية بتشير من قاموس محدود، مش ترجمة إشارة كاملة. التعرف على الإشارة من الكاميرا لسه بيتدرب.';
+    : 'نسخة تجريبية للعرض: الشخصية بتشير ٧١ كلمة وجملة من قاموس محدود، ومش ترجمة إشارة كاملة.';
   if (isCall) {
     captionYou.hidden = captionYou.hidden || !captionYou.textContent;
     setCaption('المكالمة بتبدأ. الطرف التاني هيتسمع هنا، وانت بتختار جملة تتقال بصوت عالي.', 'idle');
