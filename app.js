@@ -1,6 +1,6 @@
 // جسور — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
 import { SIGNS, matchPhrase } from './signs.js?v=2';
-import { createAvatar, ANIMATIONS } from './avatar.js?v=7';
+import { createAvatar, ANIMATIONS } from './avatar.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 
@@ -311,7 +311,7 @@ function setIdleCaption() {
 }
 
 function setCamState(state, message) {
-  if (state === 'on' && caption.textContent === CAM_ASKING) setIdleCaption();
+  if (state === 'on' && captionText.textContent === CAM_ASKING) setIdleCaption();
   selfview.dataset.state = state;
   selfview.setAttribute('aria-busy', state === 'asking' ? 'true' : 'false');
   const label = camBtn.querySelector('span');
