@@ -21,15 +21,34 @@
 
 :root {
   --bg: #071518;
+  --bg-2: #0a2027;
   --panel: rgba(255, 255, 255, 0.055);
-  --line: rgba(255, 255, 255, 0.1);
-  --ink: #f2f8f8;
-  --muted: #93a9ae;
-  --accent: #f4b860;
-  --accent-deep: #e79f3c;
+  --panel-2: rgba(255, 255, 255, 0.08);
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  --ink: #eef5f5;
+  --ink-soft: #c8d8da;
+  --muted: #8ea4a9;
+  --accent: #e9c084;
+  --accent-deep: #d9a75f;
   --mint: #3fd0b0;
   --danger: #ef8f7d;
   --radius: 18px;
+  --radius-sm: 12px;
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --fs-xs: 10.5px;
+  --fs-sm: 12px;
+  --fs-md: 13.5px;
+  --fs-lg: 16px;
+  --fs-xl: 21px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --fast: 0.16s;
+  --med: 0.26s;
 }
 
 * { box-sizing: border-box; }
@@ -41,7 +60,7 @@ html, body {
 
 body {
   background:
-    radial-gradient(120% 70% at 50% -10%, #17414a 0%, #0b2228 42%, var(--bg) 72%),
+    radial-gradient(120% 62% at 50% -12%, #123640 0%, #0a2229 46%, var(--bg) 76%),
     var(--bg);
   color: var(--ink);
   font-family: Tajawal, "Segoe UI", system-ui, -apple-system, sans-serif;
@@ -239,6 +258,7 @@ button, input { font-family: inherit; }
 
 .selfview {
   position: absolute;
+  transition: border-color var(--med) var(--ease), background var(--med) var(--ease), transform var(--fast) var(--ease);
   top: 8px;
   left: 14px;
   width: 88px;
@@ -312,6 +332,14 @@ button, input { font-family: inherit; }
 .selfview[data-state="on"] .selfview-tag { display: block; }
 
 /* ---------- caption ---------- */
+
+@keyframes captionIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.caption-line.swap { animation: captionIn var(--med) var(--ease); }
+
 
 .caption {
   padding: 2px 24px 10px;
@@ -416,6 +444,17 @@ button, input { font-family: inherit; }
 .mic:active { transform: scale(0.96); }
 
 .mic-icon { width: 24px; height: 24px; }
+
+@keyframes micPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(233, 192, 132, 0.22); }
+  70%  { box-shadow: 0 0 0 14px rgba(233, 192, 132, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(233, 192, 132, 0); }
+}
+
+.mic[aria-pressed="false"] { animation: micPulse 3.2s var(--ease) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .mic[aria-pressed="false"] { animation: none; }
+}
 
 .mic-ring {
   position: absolute;
@@ -528,7 +567,10 @@ button, input { font-family: inherit; }
 
 .chip {
   flex: none;
-  padding: 7px 14px;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  padding: 7px 15px;
   border-radius: 999px;
   border: 1px solid var(--line);
   background: rgba(255, 255, 255, 0.045);
@@ -536,8 +578,11 @@ button, input { font-family: inherit; }
   font-size: 12.5px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  transition: background var(--fast) var(--ease), border-color var(--fast) var(--ease),
+    color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
+
+.chip:active { transform: scale(0.97); }
 
 .chip[aria-pressed="true"] {
   background: rgba(63, 208, 176, 0.16);
@@ -546,12 +591,15 @@ button, input { font-family: inherit; }
 }
 
 .footnote {
-  margin: 8px 0 0;
+  margin: var(--s2) 0 0;
   text-align: center;
-  font-size: 10.5px;
-  line-height: 1.5;
-  color: rgba(147, 169, 174, 0.85);
+  font-size: 10px;
+  line-height: 1.6;
+  letter-spacing: 0.1px;
+  color: rgba(142, 164, 169, 0.8);
 }
+
+.footnote #buildTag { opacity: 0.65; }
 
 /* ---------- about sheet ---------- */
 

@@ -1,7 +1,7 @@
 // جسور — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1640';
-import { planFor } from './dictionary.js?v=20261223-1640';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1640';
+import { SIGNS } from './signs.js?v=20261223-1645';
+import { planFor } from './dictionary.js?v=20261223-1645';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1645';
 
 const $ = (id) => document.getElementById(id);
 
@@ -68,6 +68,10 @@ let signTimer = null;
 function setCaption(text, kind = 'final') {
   captionText.textContent = text;
   caption.dataset.state = kind;
+  // إعادة تشغيل حركة الظهور مع كل جملة جديدة
+  captionText.classList.remove('swap');
+  void captionText.offsetWidth;
+  captionText.classList.add('swap');
 }
 
 function showSignLabel(label) {
@@ -339,19 +343,36 @@ function setIdleCaption() {
   );
 }
 
+/** رسالة الكاميرا: في وضع المكالمة بتتحط في شريط المكالمة، عشان الكابشن يفضل لكلام المكالمة. */
+function camNote(message) {
+  if (!message) return;
+  if (state.mode === 'call') {
+    callbar.hidden = false;
+    callbarText.textContent = message;
+  } else {
+    setCaption(message, 'idle');
+  }
+}
+
 function setCamState(state, message) {
-  if (state === 'on' && captionText.textContent === CAM_ASKING) setIdleCaption();
+  if (state === 'on') {
+    if (captionText.textContent === CAM_ASKING) setIdleCaption();
+    if (state.mode === 'call' && callbarText.textContent.indexOf('الكاميرا') === 0) {
+      callbarText.textContent = 'المكالمة على سبيكر تليفونك — التطبيق مساعد جنبها';
+    }
+  }
   selfview.dataset.state = state;
   selfview.setAttribute('aria-busy', state === 'asking' ? 'true' : 'false');
   const label = camBtn.querySelector('span');
   if (label) label.innerHTML = CAM_TILE[state] || CAM_TILE.error;
-  if (message) setCaption(message, 'idle');
+  camNote(message);
 }
 
 function camFail(kind, err) {
   const name = (err && (err.name || err.code)) || 'unknown';
   const text = CAM_ERRORS[name] || 'حصل خطأ في تشغيل الكاميرا.';
-  setCamState(kind, `${text} (${name})`);
+  setCamState(kind);
+  camNote(`الكاميرا: ${text} (${name})`);
 }
 
 function detachCam() {
