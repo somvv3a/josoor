@@ -260,6 +260,16 @@ button, input { font-family: inherit; }
 }
 
 .selfview[data-state="on"] video { display: block; }
+.selfview { cursor: pointer; }
+.selfview:active { transform: scale(0.98); }
+.selfview[data-state="asking"] { border-color: rgba(242, 193, 78, 0.55); }
+.selfview[data-state="denied"],
+.selfview[data-state="error"] { border-color: rgba(242, 122, 78, 0.7); background: linear-gradient(160deg, #3a1f18, #1c0f0b); }
+.selfview[data-state="denied"] .selfview-empty,
+.selfview[data-state="error"] .selfview-empty { color: #f6c7a8; }
+.selfview[data-state="denied"] .selfview-empty svg,
+.selfview[data-state="error"] .selfview-empty svg { color: #f2a07a; }
+.selfview-empty span { line-height: 1.25; }
 
 .selfview-empty {
   position: absolute;

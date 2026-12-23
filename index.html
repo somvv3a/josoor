@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#071518" />
   <meta name="description" content="جسور — نموذج أولي لتطبيق تواصل بالكلام المكتوب وأفاتار بيشير جمل محدودة، ووضع مكالمة." />
   <title>جسور — نموذج أولي</title>
-  <link rel="stylesheet" href="style.css?v=6" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div class="app">
@@ -44,16 +44,16 @@
         <p class="avatar-hint" id="avatarHint" hidden></p>
       </div>
 
-      <div class="selfview" id="selfview" data-state="off">
+      <div class="selfview" id="selfview" data-state="idle" role="button" tabindex="0" aria-label="تشغيل الكاميرا">
         <video id="selfcam" playsinline muted autoplay></video>
         <button class="selfview-empty" id="camBtn" type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3" y="7" width="12" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
             <path d="M15 11l5-2.5v7L15 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
           </svg>
-          <span>كاميرا<br/>الطرف التاني</span>
+          <span>دوس<br/>لتشغيل<br/>الكاميرا</span>
         </button>
-        <span class="selfview-tag" aria-hidden="true">الطرف التاني</span>
+        <span class="selfview-tag" aria-hidden="true">أنت</span>
       </div>
 
       <section class="caption" id="caption" data-state="idle" aria-live="polite">
@@ -113,6 +113,6 @@
   </div>
 
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-  <script type="module" src="app.js?v=5"></script>
+  <script type="module" src="app.js?v=7"></script>
 </body>
 </html>

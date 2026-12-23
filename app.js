@@ -1,6 +1,6 @@
 // جسور — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
 import { SIGNS, matchPhrase } from './signs.js?v=2';
-import { createAvatar, ANIMATIONS } from './avatar.js?v=5';
+import { createAvatar, ANIMATIONS } from './avatar.js?v=7';
 
 const $ = (id) => document.getElementById(id);
 
@@ -269,7 +269,7 @@ function toggleMic() {
     setCaption('الميكروفون اتقفل.', 'idle');
   } else {
     startRecognition();
-    if (selfview.dataset.state === 'off') startCamera();
+    if (selfview.dataset.state !== 'on') startCamera();
   }
 }
 
@@ -278,24 +278,133 @@ function toggleMic() {
 /* ------------------------------------------------------------------ */
 
 let camStream = null;
+let camBusy = false;
+
+const CAM_TILE = {
+  idle: 'دوس<br/>لتشغيل<br/>الكاميرا',
+  asking: 'بنجهّز<br/>الكاميرا…',
+  denied: 'الكاميرا<br/>مرفوضة',
+  error: 'الكاميرا<br/>مش شغالة',
+};
+
+const CAM_ERRORS = {
+  NotAllowedError: 'الكاميرا مرفوضة. دوس على علامة القفل جنب اللينك في المتصفح، اسمح بالكاميرا، وبعدين دوس على المربع تاني.',
+  PermissionDeniedError: 'الكاميرا مرفوضة. دوس على علامة القفل جنب اللينك في المتصفح، اسمح بالكاميرا، وبعدين دوس على المربع تاني.',
+  NotFoundError: 'مفيش كاميرا متاحة على الجهاز ده.',
+  DevicesNotFoundError: 'مفيش كاميرا متاحة على الجهاز ده.',
+  NotReadableError: 'الكاميرا مشغولة بتطبيق تاني. اقفل التطبيقات اللي بتستخدمها وجرب تاني.',
+  TrackStartError: 'الكاميرا مشغولة بتطبيق تاني. اقفل التطبيقات اللي بتستخدمها وجرب تاني.',
+  OverconstrainedError: 'الكاميرا مش بتدعم الإعدادات المطلوبة.',
+  SecurityError: 'المتصفح منع الكاميرا على الصفحة دي.',
+  AbortError: 'المتصفح وقف تشغيل الكاميرا.',
+};
+
+const CAM_ASKING = 'بنسأل على إذن الكاميرا… دوس "سماح" لما المتصفح يسألك.';
+
+function setIdleCaption() {
+  setCaption(
+    state.mode === 'call'
+      ? 'المكالمة بتبدأ. الطرف التاني هيتسمع هنا، وانت بتختار جملة تتقال بصوت عالي.'
+      : 'اضغط الميكروفون واتكلم… الكلام هيظهر هنا.',
+    'idle'
+  );
+}
+
+function setCamState(state, message) {
+  if (state === 'on' && caption.textContent === CAM_ASKING) setIdleCaption();
+  selfview.dataset.state = state;
+  selfview.setAttribute('aria-busy', state === 'asking' ? 'true' : 'false');
+  const label = camBtn.querySelector('span');
+  if (label) label.innerHTML = CAM_TILE[state] || CAM_TILE.error;
+  if (message) setCaption(message, 'idle');
+}
+
+function camFail(kind, err) {
+  const name = (err && (err.name || err.code)) || 'unknown';
+  const text = CAM_ERRORS[name] || 'حصل خطأ في تشغيل الكاميرا.';
+  setCamState(kind, `${text} (${name})`);
+}
+
+function detachCam() {
+  if (camStream) {
+    camStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* ignore */ } });
+    camStream = null;
+  }
+  try { selfcam.srcObject = null; } catch (e) { /* ignore */ }
+}
 
 async function startCamera() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    selfview.dataset.state = 'error';
+  if (camBusy) return;
+  if (selfview.dataset.state === 'on') {
+    if (selfcam.paused) { const p = selfcam.play(); if (p && p.catch) p.catch(() => {}); }
     return;
   }
+  if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+    setCamState('error', 'المتصفح ده مش بيدعم الكاميرا جوه الصفحة. افتح اللينك في كروم أو سفاري. (mediaDevices غير متاح)');
+    return;
+  }
+  camBusy = true;
+  detachCam();
+  setCamState('asking', CAM_ASKING);
+  let stream = null;
   try {
-    camStream = await navigator.mediaDevices.getUserMedia({
+    stream = await navigator.mediaDevices.getUserMedia({
       video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
       audio: false,
     });
-    selfcam.srcObject = camStream;
-    await selfcam.play().catch(() => {});
-    selfview.dataset.state = 'on';
   } catch (err) {
-    selfview.dataset.state = 'error';
-    camBtn.querySelector('span').innerHTML = 'الكاميرا<br/>مش متاحة';
+    if (err && (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      } catch (err2) {
+        camBusy = false;
+        camFail(err2 && err2.name === 'NotAllowedError' ? 'denied' : 'error', err2);
+        return;
+      }
+    } else {
+      camBusy = false;
+      camFail(err && err.name === 'NotAllowedError' ? 'denied' : 'error', err);
+      return;
+    }
   }
+  camBusy = false;
+  await attachCam(stream);
+}
+
+async function attachCam(stream) {
+  camStream = stream;
+  selfcam.muted = true;
+  selfcam.setAttribute('muted', '');
+  selfcam.setAttribute('playsinline', '');
+  selfcam.setAttribute('webkit-playsinline', '');
+  selfcam.setAttribute('autoplay', '');
+  selfcam.srcObject = stream;
+  selfview.dataset.state = 'on';           // show the video element first
+  const tryPlay = () => {
+    const p = selfcam.play();
+    if (p && p.catch) p.catch(() => {});
+  };
+  selfcam.onloadedmetadata = tryPlay;
+  tryPlay();
+  // never tear the stream down on a slow device: just keep nudging play()
+  const started = Date.now();
+  const check = () => {
+    if (selfcam.readyState >= 2 && !selfcam.paused) return;
+    tryPlay();
+    if (Date.now() - started > 3000) {
+      setCaption('لو مربع الكاميرا لسه أسود، دوس عليه تاني. (الصورة مش بتتقدّم)', 'idle');
+      return;
+    }
+    setTimeout(check, 400);
+  };
+  setTimeout(check, 400);
+  stream.getVideoTracks().forEach((track) => {
+    track.addEventListener('ended', () => {
+      detachCam();
+      setCamState('idle');
+      setCaption('الكاميرا اتقفلت.', 'idle');
+    });
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -362,7 +471,7 @@ function setMode(mode) {
     captionYou.hidden = captionYou.hidden || !captionYou.textContent;
     setCaption('المكالمة بتبدأ. الطرف التاني هيتسمع هنا، وانت بتختار جملة تتقال بصوت عالي.', 'idle');
     if (!state.wantListen) startRecognition({ silent: true });
-    if (selfview.dataset.state === 'off') startCamera();
+    if (selfview.dataset.state !== 'on') startCamera();
   } else {
     setCaption('اضغط الميكروفون واتكلم… الكلام هيظهر هنا.', 'idle');
   }
@@ -375,7 +484,7 @@ function setMode(mode) {
 micBtn.addEventListener('click', toggleMic);
 modeTalk.addEventListener('click', () => setMode('talk'));
 modeCall.addEventListener('click', () => setMode('call'));
-camBtn.addEventListener('click', startCamera);
+selfview.addEventListener('click', (event) => { event.preventDefault(); startCamera(); });
 
 typeForm.addEventListener('submit', (event) => {
   event.preventDefault();
@@ -442,6 +551,22 @@ if (test) {
       }
     } else if (kind === 'camera') {
       startCamera();
+    } else if (kind === 'tapcamera') {
+      document.getElementById('selfview').click();
+    } else if (kind === 'fakecam') {
+      const c = document.createElement('canvas');
+      c.width = 320; c.height = 426;
+      const g = c.getContext('2d');
+      let n = 0;
+      setInterval(() => {
+        n += 6;
+        g.fillStyle = '#0e3b46'; g.fillRect(0, 0, 320, 426);
+        g.fillStyle = '#f2c14e'; g.beginPath();
+        g.arc(160 + Math.sin(n / 20) * 60, 200, 46, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.font = '28px sans-serif'; g.textAlign = 'center';
+        g.fillText('TEST CAM', 160, 330);
+      }, 50);
+      attachCam(c.captureStream(15));
     } else if (kind === 'speak') {
       setMode('call');
       captionYou.hidden = false;
