@@ -1,11 +1,11 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-2030';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2030';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2030';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-2030';
-import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2030';
-import { loadClips, clipUrl } from './clips.js?v=20261223-2030';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2030';
+import { SIGNS } from './signs.js?v=20261223-2040';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2040';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2040';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-2040';
+import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2040';
+import { loadClips, clipUrl } from './clips.js?v=20261223-2040';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2040';
 
 const $ = (id) => document.getElementById(id);
 
@@ -648,8 +648,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-2030');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-2030');
+    const esl = await import('./esl.js?v=20261223-2040');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-2040');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -1059,6 +1059,7 @@ window.__josoor = {
   cameraSign: (index, confidence = 0.8) => handleCameraSign({ classIndex: index, confidence }),
   trainPersonal: (m) => trainPersonal({ measureNow: !!m }),
   personalStats: () => lastTrain,
+  personalGuessFor: (chunks) => personalGuess(chunks),
   signInfo: (id) => REPLY_SIGNS.indexOf(id),
   playSign: (id) => playSign(SIGNS.find((s) => s.id === id)),
   setCaption,
