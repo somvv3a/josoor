@@ -1,10 +1,10 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1900';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1900';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1900';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1900';
-import { loadClips, clipUrl } from './clips.js?v=20261223-1900';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1900';
+import { SIGNS } from './signs.js?v=20261223-1910';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1910';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1910';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1910';
+import { loadClips, clipUrl } from './clips.js?v=20261223-1910';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1910';
 
 const $ = (id) => document.getElementById(id);
 
@@ -628,8 +628,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1900');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1900');
+    const esl = await import('./esl.js?v=20261223-1910');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1910');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -661,7 +661,8 @@ function handleCameraSign(result) {
       : DEFAULT_REPLY.text;
 
   captionYou.hidden = false;
-  captionYou.textContent = meta ? `الكاميرا شافت: ${meta.ar} · ${pct}%` : `الكاميرا شافت إشارة · ${pct}%`;
+  const pctAr = String(pct).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]) + '٪';
+  captionYou.textContent = meta ? `الكاميرا شافت: ${meta.ar} · ${pctAr}` : `الكاميرا شافت إشارة · ${pctAr}`;
   setCaption(text);
   // الرد: مقطع حقيقي لو الإشارة ليها مقطع، وإلا الشخصية المرسومة بتشير الرد
   const clipWanted = entry ? entry.sign : null;
@@ -672,7 +673,7 @@ function handleCameraSign(result) {
   }
   speakReply(text);
   if (navigator.vibrate) navigator.vibrate(12);
-  setRecogStatus(meta ? `آخر إشارة: ${meta.ar} · ${pct}%` : '');
+  setRecogStatus(meta ? `آخر إشارة: ${meta.ar} · ${pctAr}` : '');
 }
 /* --- مقطع الإشارة الحقيقي (لو موجود) بدل الشخصية المرسومة --- */
 
