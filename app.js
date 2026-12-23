@@ -1,9 +1,9 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1750';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1750';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1750';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1750';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1750';
+import { SIGNS } from './signs.js?v=20261223-1800';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1800';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1800';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1800';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1800';
 
 const $ = (id) => document.getElementById(id);
 
@@ -576,8 +576,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1750');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1750');
+    const esl = await import('./esl.js?v=20261223-1800');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1800');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,

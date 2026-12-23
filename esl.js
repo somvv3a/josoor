@@ -76,12 +76,16 @@ export function chunkMeans(frames) {
 /* الجلسة: كاميرا → landmarks → توقع                                   */
 /* ------------------------------------------------------------------ */
 
-export async function createSignSession({ video, onStatus, onSign, onTick }) {
-  const vision = await import(`${MP}/+esm`);
-  const { FilesetResolver, PoseLandmarker, HandLandmarker } = vision;
+let landmarkersPromise = null;
 
-  onStatus?.('بنجهّز الموديل…');
-  const fileset = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+/** الموديلات بتتحمل مرة واحدة وبتفضل في الذاكرة لو الكاميرا اتقفلت واتفتحت تاني. */
+function getLandmarkers(onStatus) {
+  if (landmarkersPromise) return landmarkersPromise;
+  landmarkersPromise = (async () => {
+    const vision = await import(`${MP}/+esm`);
+    const { FilesetResolver, PoseLandmarker, HandLandmarker } = vision;
+    onStatus?.('بنجهّز الموديل…');
+    const fileset = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
   const make = async (Cls, modelAssetPath, extra) => {
     for (const delegate of ['GPU', 'CPU']) {
       try {
@@ -96,8 +100,18 @@ export async function createSignSession({ video, onStatus, onSign, onTick }) {
     }
     return null;
   };
-  const pose = await make(PoseLandmarker, POSE_MODEL, { numPoses: 1 });
-  const hands = await make(HandLandmarker, HAND_MODEL, { numHands: 2 });
+    const pose = await make(PoseLandmarker, POSE_MODEL, { numPoses: 1 });
+    const hands = await make(HandLandmarker, HAND_MODEL, { numHands: 2 });
+    return { pose, hands };
+  })().catch((err) => {
+    landmarkersPromise = null;
+    throw err;
+  });
+  return landmarkersPromise;
+}
+
+export async function createSignSession({ video, onStatus, onSign, onTick }) {
+  const { pose, hands } = await getLandmarkers(onStatus);
 
   let running = false;
   let frames = [];
