@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#071518" />
+  <meta name="description" content="جسور — نموذج أولي لتطبيق تواصل بالكلام المكتوب وأفاتار بيشير جمل محدودة، ووضع مكالمة." />
+  <title>جسور — نموذج أولي</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <path d="M4.5 22.5c0-6.2 5.2-11 11.5-11s11.5 4.8 11.5 11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M2 22.5h28" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M11 22.5v-5M16 22.5v-7M21 22.5v-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".5"/>
+        </svg>
+        <div class="brand-text">
+          <h1>جسور</h1>
+          <p>تواصل بالإشارة</p>
+        </div>
+      </div>
+      <button id="aboutBtn" class="proto-pill" type="button">
+        <span class="dot" aria-hidden="true"></span>
+        نموذج أولي
+      </button>
+    </header>
+
+    <div class="modes" role="tablist" aria-label="وضع الاستخدام">
+      <button class="mode" id="modeTalk" type="button" role="tab" aria-selected="true" data-mode="talk">تواصل مباشر</button>
+      <button class="mode" id="modeCall" type="button" role="tab" aria-selected="false" data-mode="call">مكالمة</button>
+    </div>
+
+    <p class="callbar" id="callbar" hidden>
+      <span class="live-dot" aria-hidden="true"></span>
+      <span id="callbarText">المكالمة على سبيكر تليفونك — التطبيق مساعد جنبها</span>
+    </p>
+
+    <main class="stage">
+      <div class="avatar-wrap">
+        <canvas id="avatarCanvas"></canvas>
+        <p class="avatar-hint" id="avatarHint" hidden></p>
+      </div>
+
+      <div class="selfview" id="selfview" data-state="off">
+        <video id="selfcam" playsinline muted autoplay></video>
+        <button class="selfview-empty" id="camBtn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="7" width="12" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M15 11l5-2.5v7L15 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+          </svg>
+          <span>كاميرا<br/>الطرف التاني</span>
+        </button>
+        <span class="selfview-tag" aria-hidden="true">الطرف التاني</span>
+      </div>
+
+      <section class="caption" id="caption" data-state="idle" aria-live="polite">
+        <p class="talk-you" id="captionYou" hidden></p>
+        <p class="caption-line" id="captionText">اضغط الميكروفون واتكلم… الكلام هيظهر هنا.</p>
+        <p class="caption-sign" id="captionSign" hidden></p>
+      </section>
+    </main>
+
+    <footer class="dock">
+      <div class="dock-row">
+        <button class="mic" id="micBtn" type="button" aria-pressed="false" aria-label="تشغيل الميكروفون">
+          <span class="mic-ring" aria-hidden="true"></span>
+          <svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M5.5 11.5a6.5 6.5 0 0013 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <form class="type-form" id="typeForm" autocomplete="off">
+          <input id="typeInput" type="text" inputmode="text" placeholder="أو اكتب الجملة هنا" aria-label="اكتب الجملة" />
+          <button class="send" type="submit" aria-label="إرسال">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 12L5 19l3.2-7L5 5z" fill="currentColor" transform="scale(-1,1) translate(-24,0)"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+      <div class="chips" id="chips" aria-label="جمل الأفاتار"></div>
+      <div class="chips call-board" id="callBoard" aria-label="لوحة جمل المكالمة" hidden></div>
+      <p class="footnote" id="footnote">نسخة تجريبية للعرض: الأفاتار بيشير ١٠ جمل محددة بس، مش ترجمة إشارة كاملة.</p>
+    </footer>
+  </div>
+
+  <div class="sheet" id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h2 id="sheetTitle">إيه اللي شغال فعلاً؟</h2>
+        <button id="sheetClose" class="sheet-close" type="button" aria-label="إغلاق">×</button>
+      </div>
+      <div class="sheet-body">
+        <p class="lead">دي نسخة أولية بتوضح شكل الفكرة، مش التطبيق النهائي.</p>
+        <ul class="ok">
+          <li>الكلام العربي بيتحول لمكتوب على الشاشة لحظيًا (تعرّف كلام في المتصفح).</li>
+          <li>أفاتار ثلاثي الأبعاد بيشير ١٠ جمل قصيرة لما الكلام يطابقها.</li>
+          <li>في وضع المكالمة: بتكتب أو تختار جملة، والتطبيق بينطقها بصوت عالي للطرف التاني.</li>
+          <li>كاميرا صغيرة للطرف التاني زي الفيديو كول.</li>
+        </ul>
+        <p class="no-title">اللي لسه مش موجود:</p>
+        <ul class="no">
+          <li>مفيش ترجمة إشارة من الكاميرا: الأفاتار بيشير هو، لكنه مش بيقرأ إشاراتك.</li>
+          <li>مفيش لغة إشارة كاملة ولا قواعد ولا جمل مركبة، بس جمل مفردة من قايمة ثابتة.</li>
+          <li>التطبيق مش بيعمل مكالمة بنفسه: المكالمة على تليفونك، وهو بيكتب وينطق ويسمع جنبها.</li>
+        </ul>
+        <p class="note">النسخة الحقيقية محتاجة بيانات لغة إشارة مصرية، موديل تعرّف على الإشارة، وفريق بيشتغل عليها — ده اللي بياخد وقت وفلوس.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
