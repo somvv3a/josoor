@@ -168,6 +168,7 @@ function speak(text) {
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recog = null;
 let restartTimer = null;
+let errorCount = 0;
 
 function buildRecognizer() {
   if (!SR) return null;
@@ -178,6 +179,7 @@ function buildRecognizer() {
   r.maxAlternatives = 1;
 
   r.onresult = (event) => {
+    errorCount = 0;
     let interim = '';
     let finalText = '';
     for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -195,6 +197,8 @@ function buildRecognizer() {
 
   r.onerror = (event) => {
     const code = event.error;
+    if (code === 'no-speech' || code === 'aborted') return;
+    errorCount += 1;
     if (code === 'not-allowed' || code === 'service-not-allowed') {
       state.wantListen = false;
       setCaption('الميكروفون مرفوض. اسمح للموقع بالميكروفون من إعدادات المتصفح، أو اكتب الجملة تحت.');
@@ -203,8 +207,11 @@ function buildRecognizer() {
       state.wantListen = false;
       setCaption('مفيش ميكروفون متاح على الجهاز ده.');
       updateMicUi(false);
+    } else if (errorCount >= 3) {
+      state.wantListen = false;
+      updateMicUi(false);
+      setCaption('تعرّف الكلام وقف. دوس الميكروفون تاني، أو اكتب الجملة تحت.');
     }
-    // no-speech وaborted: بنكمل عادي
   };
 
   r.onend = () => {
