@@ -1,7 +1,8 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1720';
-import { planFor } from './dictionary.js?v=20261223-1720';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1720';
+import { SIGNS } from './signs.js?v=20261223-1730';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1730';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1730';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1730';
 
 const $ = (id) => document.getElementById(id);
 
@@ -354,17 +355,18 @@ function camNote(message) {
   }
 }
 
-function setCamState(state, message) {
-  if (state === 'on') {
+function setCamState(next, message) {
+  if (next === 'on') {
     if (captionText.textContent === CAM_ASKING) setIdleCaption();
     if (state.mode === 'call' && callbarText.textContent.indexOf('الكاميرا') === 0) {
       callbarText.textContent = 'المكالمة على سبيكر تليفونك — التطبيق مساعد جنبها';
     }
   }
-  selfview.dataset.state = state;
-  selfview.setAttribute('aria-busy', state === 'asking' ? 'true' : 'false');
+  selfview.dataset.state = next;
+  selfview.setAttribute('aria-busy', next === 'asking' ? 'true' : 'false');
   const label = camBtn.querySelector('span');
-  if (label) label.innerHTML = CAM_TILE[state] || CAM_TILE.error;
+  if (label) label.innerHTML = CAM_TILE[next] || CAM_TILE.error;
+  setRecogVisible(next === 'on' && state.mode !== 'call');
   camNote(message);
 }
 
@@ -512,6 +514,76 @@ function renderCallBoard() {
   callBoard.appendChild(frag);
 }
 
+/* ------------------------------------------------------------------ */
+/* الكاميرا → إشارة → رد الشخصية                                       */
+/* ------------------------------------------------------------------ */
+
+const recogNote = $('recogNote');
+const recogStrip = $('recogStrip');
+
+function signById(id) {
+  return DICTIONARY.find((e) => e.sign === id) || null;
+}
+
+function findSign(raw) {
+  if (!raw) return null;
+  const key = String(raw).trim().toLowerCase();
+  return (
+    DICTIONARY.find((e) => e.sign === key) ||
+    DICTIONARY.find((e) => e.label === String(raw).trim()) ||
+    null
+  );
+}
+
+/**
+ * نص واحد بيدخل من الكاميرا (أو من شريط المحاكاة): إشارة اتشافت.
+ * الشخصية بترد عليها بالإشارة، والرد بيتكتب في الكابشن.
+ */
+function onSignRecognised(raw, confidence = 1) {
+  const entry = findSign(raw);
+  const reply = entry ? replyFor(entry.sign) : null;
+  const text = reply ? reply.text : DEFAULT_REPLY.text;
+
+  captionYou.hidden = false;
+  captionYou.textContent = entry
+    ? `الكاميرا شافت: ${entry.label}`
+    : 'الكاميرا شافت إشارة مش في القاموس';
+  setCaption(text);
+  playPlan(planFor(text));
+  if (navigator.vibrate) navigator.vibrate(10);
+  return { sign: entry ? entry.sign : null, text, confidence };
+}
+
+function setRecogVisible(on) {
+  if (recogNote) recogNote.hidden = !on;
+  if (recogStrip) recogStrip.hidden = !on;
+  // والكاميرا شغالة، شريط الإشارات بيحل محل شرائح الجمل عشان مفيش سطرين متكررين
+  if (chips) chips.hidden = on || state.mode === 'call';
+}
+
+function renderRecogStrip() {
+  if (!recogStrip) return;
+  const frag = document.createDocumentFragment();
+  for (const id of REPLY_SIGNS) {
+    const sign = signById(id);
+    if (!sign) continue;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip recog-chip';
+    b.textContent = sign.label;
+    b.dataset.sign = id;
+    b.addEventListener('click', () => onSignRecognised(id));
+    frag.appendChild(b);
+  }
+  recogStrip.appendChild(frag);
+}
+
+// الواجهة اللي موديل التعرف (ESL-55) بينادي عليها لما يتوصل.
+window.JosoorSigns = {
+  push: onSignRecognised,
+  vocabulary: () => REPLY_SIGNS.slice(),
+};
+
 function setMode(mode) {
   state.mode = mode;
   document.documentElement.dataset.mode = mode;
@@ -520,10 +592,11 @@ function setMode(mode) {
   modeCall.setAttribute('aria-selected', String(isCall));
   callbar.hidden = !isCall;
   chips.hidden = isCall;
+  setRecogVisible(selfview.dataset.state === 'on' && !isCall);
   callBoard.hidden = !isCall;
   footnote.textContent = isCall
     ? 'نسخة تجريبية: المكالمة على تليفونك، والتطبيق بيكتب وينطق ويشير من قايمة جمل محددة.'
-    : 'نسخة تجريبية للعرض: الشخصية بتشير من قاموس محدود، مش ترجمة إشارة كاملة.';
+    : 'نسخة تجريبية للعرض: الشخصية بتشير من قاموس محدود، مش ترجمة إشارة كاملة. التعرف على الإشارة من الكاميرا لسه بيتدرب.';
   if (isCall) {
     captionYou.hidden = captionYou.hidden || !captionYou.textContent;
     setCaption('المكالمة بتبدأ. الطرف التاني هيتسمع هنا، وانت بتختار جملة تتقال بصوت عالي.', 'idle');
@@ -573,6 +646,7 @@ document.addEventListener('keydown', (event) => {
 
 renderChips();
 renderCallBoard();
+renderRecogStrip();
 
 /* ------------------------------------------------------------------ */
 /* أزرار الشريط السفلي                                                 */
@@ -602,6 +676,22 @@ if (cameraBtn) cameraBtn.addEventListener('click', () => { startCamera(); });
 const menuBtn = $('menuBtn');
 if (menuBtn) menuBtn.addEventListener('click', () => { sheet.hidden = false; });
 
+function fakeCam() {
+  const c = document.createElement('canvas');
+  c.width = 320; c.height = 426;
+  const g = c.getContext('2d');
+  let n = 0;
+  setInterval(() => {
+    n += 6;
+    g.fillStyle = '#0e3b46'; g.fillRect(0, 0, 320, 426);
+    g.fillStyle = '#f2c14e'; g.beginPath();
+    g.arc(160 + Math.sin(n / 20) * 60, 200, 46, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.font = '28px sans-serif'; g.textAlign = 'center';
+    g.fillText('TEST CAM', 160, 330);
+  }, 50);
+  attachCam(c.captureStream(15));
+}
+
 /* ------------------------------------------------------------------ */
 /* أدوات اختبار (مش جزء من واجهة المستخدم)                             */
 /* ------------------------------------------------------------------ */
@@ -617,7 +707,9 @@ const test = new URLSearchParams(location.search).get('test');
 if (test) {
   setTimeout(() => {
     const [kind, value] = test.split(':');
-    if (kind === 'sign') {
+    if (kind === 'reply') {
+      onSignRecognised(value || 'hello');
+    } else if (kind === 'sign') {
       const sign = SIGNS.find((s) => s.id === value);
       if (sign) playSign(sign, { caption: sign.label });
     } else if (kind === 'listening') {
@@ -637,19 +729,10 @@ if (test) {
     } else if (kind === 'tapcamera') {
       document.getElementById('selfview').click();
     } else if (kind === 'fakecam') {
-      const c = document.createElement('canvas');
-      c.width = 320; c.height = 426;
-      const g = c.getContext('2d');
-      let n = 0;
-      setInterval(() => {
-        n += 6;
-        g.fillStyle = '#0e3b46'; g.fillRect(0, 0, 320, 426);
-        g.fillStyle = '#f2c14e'; g.beginPath();
-        g.arc(160 + Math.sin(n / 20) * 60, 200, 46, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#fff'; g.font = '28px sans-serif'; g.textAlign = 'center';
-        g.fillText('TEST CAM', 160, 330);
-      }, 50);
-      attachCam(c.captureStream(15));
+      fakeCam();
+    } else if (kind === 'flow') {
+      fakeCam();
+      setTimeout(() => onSignRecognised(value || 'moya'), 1200);
     } else if (kind === 'seqdemo') {
       const demo = 'انا عايز مياه لو سمحت';
       setCaption(demo);

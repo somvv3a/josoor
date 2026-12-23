@@ -415,6 +415,20 @@ button { font-family: inherit; }
   scroll-behavior: smooth;
 }
 .chips[hidden] { display: none; }
+.recog-note {
+  margin: var(--s3) var(--s4) 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: var(--ink-2, #5d6c84);
+  text-align: center;
+}
+.recog-note[hidden] { display: none; }
+.recog-chip {
+  border-color: rgba(52, 92, 156, .38);
+  background: rgba(61, 106, 174, .07);
+  color: var(--blue-dark, #2f5594);
+  font-weight: 600;
+}
 .chips::-webkit-scrollbar { display: none; }
 
 .chip {
