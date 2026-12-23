@@ -1,11 +1,11 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-2000';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2000';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2000';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-2000';
-import { addSample, matchPersonal, taughtSigns, removeSign, taughtCount } from './personal.js?v=20261223-2000';
-import { loadClips, clipUrl } from './clips.js?v=20261223-2000';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2000';
+import { SIGNS } from './signs.js?v=20261223-2020';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2020';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2020';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-2020';
+import { addSample, matchPersonal, taughtSigns, removeSign, taughtCount } from './personal.js?v=20261223-2020';
+import { loadClips, clipUrl } from './clips.js?v=20261223-2020';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2020';
 
 const $ = (id) => document.getElementById(id);
 
@@ -648,8 +648,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-2000');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-2000');
+    const esl = await import('./esl.js?v=20261223-2020');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-2020');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -676,13 +676,12 @@ function stopSignRecognition() {
 // المطابقة الشخصية (أقرب عيّنة) متوقفة عن قصد لحد ما الموديل الشخصي يوصل:
 // القياس عليها كان ٤٩.٨٪ بعيّنة واحدة و٦٣.٤٪ بخمس، ومش عايزين نستبدل نتيجة الموديل بنتيجة أضعف.
 // العيّنات بتتخزن زي ما هي، والتفعيل سطر واحد لما توصل المواصفات الجديدة.
-const PERSONAL_MATCH_ON = false;
-
 function handleCameraSign(result) {
   let meta = ESL_LABELS[result.classIndex] || null;
   let conf = result.confidence || 0;
-  if (PERSONAL_MATCH_ON && result.means && result.means.length) {
-    const mine = matchPersonal(result.means);
+  // الغابة الشخصية الأول لو اتدربت وعندها عيّنتين على الأقل للعلامة دي
+  if (result.means && result.means.length) {
+    const mine = personalGuess(result.means);
     if (mine) {
       const found = ESL_LABELS.find((l) => String(l.id) === String(mine.signId));
       if (found) { meta = found; conf = mine.score; }
@@ -756,14 +755,17 @@ const teachList = $('teachList');
 const teachProgress = $('teachProgress');
 const teachHint = $('teachHint');
 const teachBtn = $('teachBtn');
+const teachTrainBtn = $('teachTrain');
 let teaching = false;
 
 function refreshTeachProgress() {
   const n = taughtCount();
   if (teachProgress) {
-    teachProgress.textContent = n
-      ? `علّمتني ${n} من ${ESL_LABELS.length} إشارة.`
-      : 'لسه ما علّمتنيش حاجة.';
+    let line = n ? `علّمتني ${n} من ${ESL_LABELS.length} إشارة.` : 'لسه ما علّمتنيش حاجة.';
+    if (lastTrain && lastTrain.acc != null) {
+      line += ` دقة تقديرية ${Math.round(lastTrain.acc * 100)}٪.`;
+    }
+    teachProgress.textContent = line;
   }
   if (!teachList) return;
   const mine = new Map(taughtSigns().map((t) => [t.id, t.samples]));
@@ -797,6 +799,50 @@ function buildTeachList() {
   refreshTeachProgress();
 }
 
+/* --- تدريب الموديل الشخصي في المتصفح --- */
+
+let personalForest = null;
+let lastTrain = null;
+
+function personalReadyCounts() {
+  const counts = {};
+  for (const t of taughtSigns()) counts[String(t.id)] = t.samples;
+  return counts;
+}
+
+async function trainPersonal({ measureNow = false } = {}) {
+  const rows = trainingRows();
+  if (rows.length < 8) { lastTrain = { rows: rows.length, skipped: true }; return lastTrain; }
+  teachHint.textContent = 'بجهّز الموديل…';
+  await new Promise((r) => setTimeout(r, 30));      // نخلي الشاشة ترسم الحالة الأول
+  const t0 = performance.now();
+  const forest = trainForest(rows);
+  const ms = Math.round(performance.now() - t0);
+  saveForest(forest);
+  personalForest = forest;
+  const acc = measureNow ? measure(rows, 12) : null;
+  lastTrain = { rows: rows.length, trees: forest.trees.length, ms, acc };
+  refreshTeachProgress();
+  return lastTrain;
+}
+
+function personalGuess(chunks) {
+  if (!personalForest || !chunks || !chunks.length) return null;
+  const counts = personalReadyCounts();
+  const votes = {};
+  for (const c of chunks) {
+    const g = predictForest(personalForest, normaliseVec(c));
+    if (g && g.label) votes[g.label] = (votes[g.label] || 0) + g.score;
+  }
+  let best = null;
+  for (const k in votes) if (!best || votes[k] > votes[best]) best = k;
+  if (!best) return null;
+  const score = votes[best] / chunks.length;
+  if ((counts[best] || 0) < 2) return null;      // أقل من عيّنتين = منعتمدش عليه
+  if (score < 0.6) return null;
+  return { signId: best, score };
+}
+
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function teachSign(row, label) {
@@ -824,11 +870,13 @@ async function teachSign(row, label) {
         await wait(1400);
         continue;
       }
-      addSample(String(label.id), label.ar, rec.chunks);
+      addSampleChunks(String(label.id), label.ar, rec.chunks);
       teachHint.textContent = `تم ✓ (${i} من ٣)`;
       refreshTeachProgress();
       await wait(500);
     }
+    teachHint.textContent = `خلصت «${label.ar}». بجهّز الموديل…`;
+    await trainPersonal();
     teachHint.textContent = `خلصت «${label.ar}». جرّبها في الكاميرا.`;
   } catch (e) {
     teachHint.textContent = 'حصلت مشكلة في التسجيل. جرّب تاني.';
@@ -847,6 +895,7 @@ if (teachBtn && teachPanel) {
     else refreshTeachProgress();
   });
 }
+if (teachTrainBtn) teachTrainBtn.addEventListener('click', () => { trainPersonal({ measureNow: true }); });
 const teachClose = $('teachClose');
 if (teachClose) teachClose.addEventListener('click', () => { teachPanel.hidden = true; });
 if (teachPanel) teachPanel.addEventListener('click', (e) => { if (e.target === teachPanel) teachPanel.hidden = true; });
@@ -947,6 +996,7 @@ document.addEventListener('keydown', (event) => {
 renderChips();
 renderCallBoard();
 renderRecogStrip();
+personalForest = loadForest();
 
 /* ------------------------------------------------------------------ */
 /* أزرار الشريط السفلي                                                 */
@@ -1007,6 +1057,8 @@ function fakeCam() {
 window.__josoor = {
   setMode,
   cameraSign: (index, confidence = 0.8) => handleCameraSign({ classIndex: index, confidence }),
+  trainPersonal: (m) => trainPersonal({ measureNow: !!m }),
+  personalStats: () => lastTrain,
   signInfo: (id) => REPLY_SIGNS.indexOf(id),
   playSign: (id) => playSign(SIGNS.find((s) => s.id === id)),
   setCaption,

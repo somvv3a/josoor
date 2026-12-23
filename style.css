@@ -821,3 +821,19 @@ html[data-mode="call"] .caption { margin-top: -26px; }
 }
 .teach-row button[data-act="del"] { color: #a8452f; border-color: #efd6cf; }
 .teach-row[data-recording="1"] { border-color: #2f6fe0; box-shadow: 0 0 0 2px rgba(47,111,224,.15); }
+
+.teach-top { display: flex; align-items: center; gap: 10px; margin: 0 16px; }
+.teach-top .teach-progress { margin: 0; flex: 1 1 auto; }
+.teach-train {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  border: 1px solid #cfe0f5;
+  background: #f2f7ff;
+  color: #2f5594;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
