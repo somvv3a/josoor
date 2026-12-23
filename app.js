@@ -1,6 +1,6 @@
 // جسور — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
 import { SIGNS, matchPhrase } from './signs.js?v=2';
-import { createAvatar, ANIMATIONS } from './avatar.js?v=8';
+import { createAvatar, ANIMATIONS } from './avatar.js?v=9';
 
 const $ = (id) => document.getElementById(id);
 
@@ -279,6 +279,7 @@ function toggleMic() {
 
 let camStream = null;
 let camBusy = false;
+let camAskTimer = null;
 
 const CAM_TILE = {
   idle: 'دوس<br/>لتشغيل<br/>الكاميرا',
@@ -346,6 +347,12 @@ async function startCamera() {
   camBusy = true;
   detachCam();
   setCamState('asking', CAM_ASKING);
+  clearTimeout(camAskTimer);
+  camAskTimer = setTimeout(() => {
+    if (selfview.dataset.state === 'asking') {
+      setCaption('لسه مستنيين إذن الكاميرا. لو مفيش رسالة ظهرت، دوس على المربع تاني أو افتح إعدادات الموقع من علامة القفل.', 'idle');
+    }
+  }, 12000);
   let stream = null;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -379,7 +386,7 @@ async function attachCam(stream) {
   selfcam.setAttribute('webkit-playsinline', '');
   selfcam.setAttribute('autoplay', '');
   selfcam.srcObject = stream;
-  selfview.dataset.state = 'on';           // show the video element first
+  setCamState('on');                       // show the video element first
   const tryPlay = () => {
     const p = selfcam.play();
     if (p && p.catch) p.catch(() => {});
