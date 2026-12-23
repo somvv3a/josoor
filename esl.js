@@ -1,0 +1,171 @@
+// تواصل — التعرف على الإشارة في المتصفح: MediaPipe للـ landmarks + Random Forest في JS.
+// مفيش سيرفر ومفيش رفع فيديو: كل حاجة بتشتغل على الجهاز.
+
+const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+const POSE_MODEL =
+  'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const HAND_MODEL =
+  'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
+
+export const VEC = 300;
+export const POSE = 33;
+export const HAND = 21;
+export const CHUNKS = 10;       // نفس تقسيم التولكيت
+export const WINDOW_MS = 2500;  // طول مقطع الإشارة
+export const THRESHOLD = 0.4;   // أقل من كده = مش واضحة
+
+/* ------------------------------------------------------------------ */
+/* الموديل                                                             */
+/* ------------------------------------------------------------------ */
+
+export async function loadModel(url) {
+  const res = await fetch(url, { cache: 'force-cache' });
+  if (!res.ok) throw new Error('تعذر تحميل الموديل');
+  return compileModel(await res.json());
+}
+
+export function compileModel(json) {
+  const nClasses = json.classes.length;
+  const trees = json.trees.map((t) => ({
+    f: Int32Array.from(t.f),
+    t: Float32Array.from(t.t),
+    l: Int32Array.from(t.l),
+    r: Int32Array.from(t.r),
+    c: Int8Array.from(t.c),
+  }));
+
+  function treeVote(tree, x) {
+    let node = 0;
+    const f = tree.f, th = tree.t, l = tree.l, rr = tree.r;
+    while (l[node] !== -1) node = x[f[node]] <= th[node] ? l[node] : rr[node];
+    return tree.c[node];
+  }
+
+  /** متوسط احتمالات المقاطع، زي predict_proba().mean(axis=0) بالظبط. */
+  function predictChunks(chunks) {
+    const scores = new Float64Array(nClasses);
+    for (const x of chunks) {
+      for (const tree of trees) scores[treeVote(tree, x)] += 1;
+    }
+    let total = chunks.length * trees.length || 1;
+    let best = 0;
+    for (let i = 1; i < nClasses; i++) if (scores[i] > scores[best]) best = i;
+    return { classIndex: best, confidence: scores[best] / total, scores };
+  }
+
+  return { predictChunks, nClasses };
+}
+
+/** متوسط المتجهات على ١٠ مقاطع — نفس chunk_means في السيرفر. */
+export function chunkMeans(frames) {
+  const n = frames.length;
+  if (!n) return [];
+  const size = Math.max(1, Math.floor(n / CHUNKS));
+  const out = [];
+  for (let start = 0; start < n; start += size) {
+    const slice = frames.slice(start, start + size);
+    const mean = new Float32Array(VEC);
+    for (const f of slice) for (let i = 0; i < VEC; i++) mean[i] += f[i];
+    for (let i = 0; i < VEC; i++) mean[i] /= slice.length;
+    out.push(mean);
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* الجلسة: كاميرا → landmarks → توقع                                   */
+/* ------------------------------------------------------------------ */
+
+export async function createSignSession({ video, onStatus, onSign, onTick }) {
+  const vision = await import(`${MP}/+esm`);
+  const { FilesetResolver, PoseLandmarker, HandLandmarker } = vision;
+
+  onStatus?.('بنجهّز الموديل…');
+  const fileset = await FilesetResolver.forVisionTasks(`${MP}/wasm`);
+  const make = async (Cls, modelAssetPath, extra) => {
+    for (const delegate of ['GPU', 'CPU']) {
+      try {
+        return await Cls.createFromOptions(fileset, {
+          baseOptions: { modelAssetPath, delegate },
+          runningMode: 'VIDEO',
+          ...extra,
+        });
+      } catch (e) {
+        if (delegate === 'CPU') throw e;
+      }
+    }
+    return null;
+  };
+  const pose = await make(PoseLandmarker, POSE_MODEL, { numPoses: 1 });
+  const hands = await make(HandLandmarker, HAND_MODEL, { numHands: 2 });
+
+  let running = false;
+  let frames = [];
+  let windowStart = 0;
+  let cooldownUntil = 0;
+
+  function frameVector(poseRes, handRes) {
+    const v = new Float32Array(VEC);
+    const p = poseRes.landmarks && poseRes.landmarks[0];
+    if (p) {
+      for (let i = 0; i < p.length && i < POSE; i++) {
+        v[i * 4] = p[i].x; v[i * 4 + 1] = p[i].y; v[i * 4 + 2] = p[i].z; v[i * 4 + 3] = p[i].visibility || 0;
+      }
+    }
+    const hs = (handRes.landmarks || []).slice(0, 2);
+    hs.forEach((hand, h) => {
+      const base = (POSE + h * HAND) * 4;
+      for (let i = 0; i < hand.length && i < HAND; i++) {
+        v[base + i * 4] = hand[i].x; v[base + i * 4 + 1] = hand[i].y; v[base + i * 4 + 2] = hand[i].z; v[base + i * 4 + 3] = 0;
+      }
+    });
+    return v;
+  }
+
+  function step() {
+    if (!running) return;
+    requestAnimationFrame(step);
+    if (video.readyState < 2 || video.videoWidth === 0) return;
+    const ts = performance.now();
+    let pr = null, hr = null;
+    try {
+      pr = pose.detectForVideo(video, ts);
+      hr = hands.detectForVideo(video, ts);
+    } catch (e) {
+      return;
+    }
+    frames.push(frameVector(pr, hr));
+    onTick?.(frames.length, Math.max(0, WINDOW_MS - (ts - windowStart)));
+    if (ts - windowStart < WINDOW_MS) return;
+
+    const captured = frames;
+    frames = [];
+    windowStart = ts;
+    if (ts < cooldownUntil) return;
+    const chunks = chunkMeans(captured);
+    if (!chunks.length) return;
+    const out = session.predict(chunks);
+    if (out.confidence >= THRESHOLD) {
+      cooldownUntil = ts + 3200;
+      onSign?.({ classIndex: out.classIndex, confidence: out.confidence, chunks: chunks.length, frames: captured.length });
+    } else {
+      onStatus?.('مفيش إشارة واضحة… إشير تاني.');
+    }
+  }
+
+  const session = {
+    predict: null,
+    async start(model) {
+      session.predict = (chunks) => model.predictChunks(chunks);
+      running = true;
+      frames = [];
+      windowStart = performance.now();
+      cooldownUntil = 0;
+      onStatus?.('الكاميرا شغالة. إشير قدامها.');
+      step();
+    },
+    stop() { running = false; },
+    get running() { return running; },
+  };
+  return session;
+}

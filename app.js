@@ -1,8 +1,9 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1730';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1730';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1730';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1730';
+import { SIGNS } from './signs.js?v=20261223-1750';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1750';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1750';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1750';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1750';
 
 const $ = (id) => document.getElementById(id);
 
@@ -367,6 +368,8 @@ function setCamState(next, message) {
   const label = camBtn.querySelector('span');
   if (label) label.innerHTML = CAM_TILE[next] || CAM_TILE.error;
   setRecogVisible(next === 'on' && state.mode !== 'call');
+  if (next === 'on' && state.mode !== 'call') startSignRecognition();
+  else if (next !== 'on') stopSignRecognition();
   camNote(message);
 }
 
@@ -378,6 +381,7 @@ function camFail(kind, err) {
 }
 
 function detachCam() {
+  stopSignRecognition();
   if (camStream) {
     camStream.getTracks().forEach((t) => { try { t.stop(); } catch (e) { /* ignore */ } });
     camStream = null;
@@ -554,6 +558,63 @@ function onSignRecognised(raw, confidence = 1) {
   return { sign: entry ? entry.sign : null, text, confidence };
 }
 
+/* --- التعرف الحقيقي: كاميرا → MediaPipe → الموديل → إشارة --- */
+
+let eslModel = null;
+let eslSession = null;
+let eslBusy = false;
+
+function setRecogStatus(message) {
+  if (!recogNote) return;
+  recogNote.hidden = !message;
+  recogNote.textContent = message || '';
+}
+
+async function startSignRecognition() {
+  if (eslSession || eslBusy) return;
+  if (selfview.dataset.state !== 'on') return;
+  eslBusy = true;
+  setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
+  try {
+    const esl = await import('./esl.js?v=20261223-1750');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1750');
+    eslSession = await esl.createSignSession({
+      video: selfcam,
+      onStatus: setRecogStatus,
+      onSign: handleCameraSign,
+      onTick: (n) => { if (n === 1) setRecogStatus('عمّال أشوف إشارتك… كمّل.'); },
+    });
+    await eslSession.start(eslModel);
+  } catch (err) {
+    setRecogStatus('التعرف على الإشارة مش شغال على الجهاز ده: ' + ((err && err.message) || err));
+  } finally {
+    eslBusy = false;
+  }
+}
+
+function stopSignRecognition() {
+  if (eslSession) eslSession.stop();
+  eslSession = null;
+}
+
+function handleCameraSign(result) {
+  const meta = ESL_LABELS[result.classIndex] || null;
+  const pct = Math.round((result.confidence || 0) * 100);
+  const entry = meta && meta.sign ? signById(meta.sign) : null;
+  const reply = entry ? replyFor(entry.sign) : null;
+  const text = reply
+    ? reply.text
+    : meta
+      ? `شفت إشارتك: ${meta.ar}. الشخصية مش بتعرف تشيرها، اكتبها هنا أو إشير تاني.`
+      : DEFAULT_REPLY.text;
+
+  captionYou.hidden = false;
+  captionYou.textContent = meta ? `الكاميرا شافت: ${meta.ar} · ${pct}%` : `الكاميرا شافت إشارة · ${pct}%`;
+  setCaption(text);
+  if (reply) playPlan(planFor(text));
+  if (navigator.vibrate) navigator.vibrate(12);
+  setRecogStatus(meta ? `آخر إشارة: ${meta.ar} · ${pct}%` : '');
+}
 function setRecogVisible(on) {
   if (recogNote) recogNote.hidden = !on;
   if (recogStrip) recogStrip.hidden = !on;
