@@ -26,6 +26,10 @@ const BASE = {
 
 const pose = (over) => ({ ...BASE, ...over });
 const A = (...frames) => frames.map(([over, dur]) => ({ to: pose(over), dur }));
+// حركة قصيرة: نروح للوضع، نستنى شوية، نرجع
+const single = (over, hold = 420) => A([over, 340], [over, hold], [{}, 320]);
+// حركة متكررة: بين وضعين
+const twice = (a, b) => A([a, 300], [b, 220], [a, 220], [b, 220], [{}, 300]);
 
 /* ------------------------------------------------------------------ */
 /* الحركات: كل إشارة = شوية لقطات، كل لقطة ليها مدة                       */
@@ -285,7 +289,49 @@ export const ANIMATIONS = {
     [{ ru: 92, rf: -108, rh: 0, rHand: 'point', head: -3 }, 300],
     [{}, 320]
   ),
+
+  // ===== الدفعة التانية: كلام الخدمة والمواصلات والسوق والعيادة =====
+  kam: twice({ ru: 70, rf: -56, rh: -10, rHand: 'pinch', brow: 1, head: -3 }, { ru: 72, rf: -60, rh: 10, rHand: 'pinch', brow: 1, head: -2 }),
+  ghali: twice({ ru: 78, rf: -64, rHand: 'flat', head: -4, brow: 1 }, { ru: 84, rf: -70, rHand: 'flat', head: -6, brow: 1 }),
+  rekhis: single({ ru: 56, rf: -40, rHand: 'flat', head: 4 }),
+  fattora: twice({ lu: 52, lf: -72, lHand: 'flat', ru: 48, rf: -78, rHand: 'flat', head: 3 }, { lu: 52, lf: -72, lHand: 'flat', ru: 44, rf: -70, rHand: 'flat', head: 3 }),
+  kart: single({ lu: 56, lf: -64, lHand: 'pinch', ru: 56, rf: -64, rHand: 'pinch', head: 2 }),
+  shenta: twice({ ru: 34, rf: -46, rHand: 'fist', head: 2 }, { ru: 44, rf: -58, rHand: 'fist', head: 2 }),
+  khod: A([{ ru: 80, rf: -52, rHand: 'open', head: 2 }, 320], [{ ru: 44, rf: -86, rHand: 'open', head: 3 }, 340], [{}, 300]),
+  hat: A([{ ru: 46, rf: -80, rHand: 'open', head: 2 }, 320], [{ ru: 72, rf: -56, rHand: 'open', head: 2 }, 300], [{}, 300]),
+  metro: twice({ lu: 44, lf: -70, lHand: 'fist', ru: 40, rf: -64, rHand: 'fist', head: 4 }, { lu: 46, lf: -74, lHand: 'fist', ru: 42, rf: -68, rHand: 'fist', head: 5 }),
+  mahatta: single({ ru: 84, rf: -30, rHand: 'flat', head: 5 }),
+  share3: single({ lu: 64, lf: -58, lHand: 'flat', ru: 64, rf: -58, rHand: 'flat', head: 2 }),
+  yemin: single({ ru: 96, rf: -6, rHand: 'point', head: 3 }),
+  shemal: single({ lu: 96, lf: -6, lHand: 'point', head: -3 }),
+  taht: single({ ru: 26, rf: -40, rHand: 'point', nod: 6, head: 6 }),
+  fo2: single({ ru: 30, rf: -120, rHand: 'point', head: -4 }),
+  hena: twice({ ru: 60, rf: -40, rHand: 'point', nod: 5, head: 6 }, { ru: 64, rf: -44, rHand: 'point', nod: 6, head: 7 }),
+  hnak: single({ ru: 88, rf: -24, rHand: 'point', head: -3 }),
+  emta: twice({ lu: 44, lf: -88, lHand: 'flat', ru: 52, rf: -78, rHand: 'point', brow: 1, head: -4 }, { lu: 44, lf: -88, lHand: 'flat', ru: 50, rf: -70, rHand: 'point', brow: 1, head: -2 }),
+  leh: single({ ru: 66, rf: -70, rHand: 'open', head: -5, brow: 1 }),
+  ezay: twice({ lu: 70, lf: -64, lHand: 'open', ru: 70, rf: -64, rHand: 'open', head: -3, brow: 1 }, { lu: 64, lf: -58, lHand: 'open', ru: 64, rf: -58, rHand: 'open', head: 3, brow: 1 }),
+  mostashfa: twice({ ru: 44, rf: -92, rHand: 'point', head: 4 }, { ru: 44, rf: -80, rHand: 'point', head: 4 }),
+  dawa: twice({ ru: 28, rf: -100, rHand: 'pinch', head: 5 }, { ru: 30, rf: -96, rHand: 'pinch', head: 6 }),
+  waga3: twice({ ru: 36, rf: -84, rHand: 'fist', head: 7 }, { ru: 34, rf: -78, rHand: 'fist', head: 9 }),
+  sokhona: single({ ru: 20, rf: -112, rHand: 'flat', head: 6 }),
+  matar: A([{ ru: 52, rf: -88, rHand: 'flat', head: -4 }, 340], [{ ru: 72, rf: -70, rHand: 'flat', head: -6 }, 320], [{}, 320]),
+  taxi: twice({ ru: 110, rf: -20, rHand: 'flat', head: 0 }, { ru: 114, rf: -14, rHand: 'flat', head: 1 }),
+  otobis: single({ lu: 52, lf: -76, lHand: 'fist', ru: 52, rf: -76, rHand: 'fist', head: 2 }),
+  tazkara: twice({ ru: 50, rf: -74, rHand: 'pinch', head: 3 }, { ru: 44, rf: -64, rHand: 'pinch', head: 3 }),
+  bab: A([{ ru: 54, rf: -64, rHand: 'flat', head: 2 }, 320], [{ ru: 76, rf: -46, rHand: 'flat', head: 2 }, 340], [{}, 300]),
+  dor: twice({ ru: 40, rf: -108, rHand: 'point', head: -3 }, { ru: 44, rf: -112, rHand: 'point', head: -4 }),
+  shay: twice({ ru: 30, rf: -98, rHand: 'pinch', head: 4 }, { ru: 32, rf: -92, rHand: 'pinch', head: 5 }),
+  ahwa: twice({ ru: 40, rf: -78, rHand: 'fist', head: 3 }, { ru: 44, rf: -84, rHand: 'fist', head: 3 }),
+  aish: twice({ lu: 50, lf: -70, lHand: 'flat', ru: 48, rf: -66, rHand: 'flat', head: 3 }, { lu: 46, lf: -64, lHand: 'flat', ru: 52, rf: -72, rHand: 'flat', head: 3 }),
+  hammam: twice({ ru: 60, rf: -56, rh: 16, rHand: 'open', head: 2 }, { ru: 60, rf: -56, rh: -16, rHand: 'open', head: 2 }),
+  telefon: single({ ru: 96, rf: -100, rHand: 'thumb', head: 0 }),
+  sa3a: twice({ lu: 44, lf: -88, lHand: 'flat', ru: 54, rf: -74, rHand: 'point', head: 3 }, { lu: 44, lf: -88, lHand: 'flat', ru: 52, rf: -68, rHand: 'point', head: 4 }),
+  kteer: A([{ lu: 60, lf: -60, lHand: 'open', ru: 60, rf: -60, rHand: 'open', head: 0 }, 320], [{ lu: 96, lf: -24, lHand: 'open', ru: 96, rf: -24, rHand: 'open', head: -2, brow: 1 }, 340], [{}, 300]),
+  sahel: single({ ru: 70, rf: -52, rHand: 'flat', head: 2 }),
+  sa3b: twice({ ru: 34, rf: -96, rHand: 'fist', head: 6 }, { ru: 36, rf: -90, rHand: 'fist', head: 7 }),
 };
+
 
 /** إجمالي مدة الحركة بالميلي ثانية. */
 export function animationDuration(id) {
@@ -300,8 +346,9 @@ export function animationDuration(id) {
 
 function handMarkup(side) {
   return `
-    <g data-part="hand-${side}" transform="translate(0,38) rotate(0)">
-      <rect x="-9.5" y="-4" width="19" height="22" rx="8.5" fill="${SKIN}"/>
+    <g data-part="hand-${side}" transform="translate(0,36) rotate(0)">
+      <circle cx="0" cy="0" r="8.8" fill="${SKIN}"/>
+      <rect x="-9.5" y="-5" width="19" height="23" rx="8.5" fill="${SKIN}"/>
       <g class="f-open">
         <rect x="-9" y="12" width="4.6" height="14" rx="2.3" fill="${SKIN}"/>
         <rect x="-4" y="14" width="4.6" height="15" rx="2.3" fill="${SKIN}"/>
@@ -335,11 +382,11 @@ function armMarkup(side) {
   const px = side === 'l' ? 86 : 154;
   return `
     <g data-part="arm-${side}" transform="translate(${px},170) rotate(0)">
-      <path d="M-11 -12 q11 -5 22 0 l-1 50 q-10 4 -20 0 z" fill="#3d6aae"/>
-      <path d="M-10 6 q10 3 20 0" fill="none" stroke="#2f5594" stroke-width="1.1" opacity=".5"/>
+      <circle cx="0" cy="0" r="11.5" fill="#3d6aae"/>
+      <path d="M-10.6 -3 q10.6 -4 21.2 0 l-1.6 47 q-9 3 -18 0 z" fill="#3d6aae"/>
       <g data-part="fore-${side}" transform="translate(0,42) rotate(0)">
-        <rect x="-9.6" y="-6" width="19.2" height="44" rx="9.6" fill="#345c9c"/>
-        <rect x="-9.6" y="-6" width="19.2" height="7" rx="3.5" fill="#2b4d86" opacity=".5"/>
+        <circle cx="0" cy="0" r="9.9" fill="#345c9c"/>
+        <path d="M-9.9 -3 q9.9 -3.5 19.8 0 l-2.2 40 q-7.7 2.4 -15.4 0 z" fill="#345c9c"/>
         ${handMarkup(side)}
       </g>
     </g>`;
@@ -492,8 +539,8 @@ export function createAvatar(host) {
     parts.armR.setAttribute('transform', `translate(154,170) rotate(${(-p.ru).toFixed(2)})`);
     parts.foreL.setAttribute('transform', `translate(0,42) rotate(${p.lf.toFixed(2)})`);
     parts.foreR.setAttribute('transform', `translate(0,42) rotate(${(-p.rf).toFixed(2)})`);
-    parts.handL.setAttribute('transform', `translate(0,38) rotate(${p.lh.toFixed(2)})`);
-    parts.handR.setAttribute('transform', `translate(0,38) rotate(${(-p.rh).toFixed(2)})`);
+    parts.handL.setAttribute('transform', `translate(0,36) rotate(${p.lh.toFixed(2)})`);
+    parts.handR.setAttribute('transform', `translate(0,36) rotate(${(-p.rh).toFixed(2)})`);
     parts.head.setAttribute('transform', `rotate(${p.head.toFixed(2)} 120 140) translate(0 ${p.nod.toFixed(2)})`);
     parts.body.setAttribute('transform', `rotate(${p.lean.toFixed(2)} 120 240)`);
     parts.handL.setAttribute('data-shape', p.lHand);

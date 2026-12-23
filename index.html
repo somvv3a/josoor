@@ -42,19 +42,19 @@
           <div id="avatarCanvas" class="avatar-svg"></div>
           <p class="avatar-hint" id="avatarHint" hidden></p>
         </div>
+        <div class="selfview" id="selfview" data-state="idle" role="button" tabindex="0" aria-label="تشغيل الكاميرا">
+          <video id="selfcam" playsinline muted autoplay></video>
+          <button class="selfview-empty" id="camBtn" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="3" y="7" width="12" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M15 11l5-2.5v7L15 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
+            <span>دوس<br/>لتشغيل<br/>الكاميرا</span>
+          </button>
+          <span class="selfview-tag" aria-hidden="true">كاميرتك</span>
+        </div>
       </main>
 
-      <div class="selfview" id="selfview" data-state="idle" role="button" tabindex="0" aria-label="تشغيل الكاميرا">
-        <video id="selfcam" playsinline muted autoplay></video>
-        <button class="selfview-empty" id="camBtn" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="7" width="12" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/>
-            <path d="M15 11l5-2.5v7L15 13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-          </svg>
-          <span>دوس<br/>لتشغيل<br/>الكاميرا</span>
-        </button>
-        <span class="selfview-tag" aria-hidden="true">كاميرتك</span>
-      </div>
 
       <section class="caption" id="caption" data-state="idle" aria-live="polite">
         <p class="talk-you" id="captionYou" hidden></p>

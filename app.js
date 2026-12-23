@@ -1,7 +1,7 @@
 // جسور — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1655';
-import { planFor } from './dictionary.js?v=20261223-1655';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1655';
+import { SIGNS } from './signs.js?v=20261223-1700';
+import { planFor } from './dictionary.js?v=20261223-1700';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1700';
 
 const $ = (id) => document.getElementById(id);
 
