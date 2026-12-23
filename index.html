@@ -2,11 +2,13 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#071518" />
   <meta name="description" content="جسور — نموذج أولي لتطبيق تواصل بالكلام المكتوب وأفاتار بيشير جمل محدودة، ووضع مكالمة." />
   <title>جسور — نموذج أولي</title>
-  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div class="app">
@@ -83,7 +85,7 @@
       </div>
       <div class="chips" id="chips" aria-label="جمل الأفاتار"></div>
       <div class="chips call-board" id="callBoard" aria-label="لوحة جمل المكالمة" hidden></div>
-      <p class="footnote" id="footnote">نسخة تجريبية للعرض: الأفاتار بيشير ١٠ جمل محددة بس، مش ترجمة إشارة كاملة.</p>
+      <p class="footnote" id="footnote">نسخة تجريبية للعرض: الأفاتار بيشير من قاموس محدود، مش ترجمة إشارة كاملة. <span id="buildTag" dir="ltr"></span></p>
     </footer>
   </div>
 
@@ -97,14 +99,14 @@
         <p class="lead">دي نسخة أولية بتوضح شكل الفكرة، مش التطبيق النهائي.</p>
         <ul class="ok">
           <li>الكلام العربي بيتحول لمكتوب على الشاشة لحظيًا (تعرّف كلام في المتصفح).</li>
-          <li>أفاتار ثلاثي الأبعاد بيشير ١٠ جمل قصيرة لما الكلام يطابقها.</li>
+          <li>أفاتار ثلاثي الأبعاد بيشير: لو الكلام جملة من القايمة بيشيرها كاملة، ولو جملة عادية بيشير كل كلمة يعرفها من القاموس بالترتيب، والباقي بيتكتب بس.</li>
           <li>في وضع المكالمة: بتكتب أو تختار جملة، والتطبيق بينطقها بصوت عالي للطرف التاني.</li>
           <li>كاميرا صغيرة للطرف التاني زي الفيديو كول.</li>
         </ul>
         <p class="no-title">اللي لسه مش موجود:</p>
         <ul class="no">
           <li>مفيش ترجمة إشارة من الكاميرا: الأفاتار بيشير هو، لكنه مش بيقرأ إشاراتك.</li>
-          <li>مفيش لغة إشارة كاملة ولا قواعد ولا جمل مركبة، بس جمل مفردة من قايمة ثابتة.</li>
+          <li>مفيش قواعد لغة إشارة: الترتيب هو ترتيب الكلام العادي كلمة ورا كلمة، والقاموس محدود (32 كلمة وجملة)، فكلمات كتير بتتكتب من غير إشارة.</li>
           <li>التطبيق مش بيعمل مكالمة بنفسه: المكالمة على تليفونك، وهو بيكتب وينطق ويسمع جنبها.</li>
         </ul>
         <p class="note">النسخة الحقيقية محتاجة بيانات لغة إشارة مصرية، موديل تعرّف على الإشارة، وفريق بيشتغل عليها — ده اللي بياخد وقت وفلوس.</p>
@@ -113,6 +115,32 @@
   </div>
 
   <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
-  <script type="module" src="app.js?v=9"></script>
+  <script>
+    // النسخة بتتقرأ من version.json بطلب ممنوع يتخزن، فالملفات الجديدة بتوصل دايمًا.
+    (function () {
+      var t = Date.now();
+      var done = false;
+      function load(build) {
+        if (done) return;
+        done = true;
+        var v = build || String(t);
+        var css = document.createElement('link');
+        css.rel = 'stylesheet';
+        css.href = './style.css?v=' + v;
+        document.head.appendChild(css);
+        var app = document.createElement('script');
+        app.type = 'module';
+        app.src = './app.js?v=' + v;
+        document.body.appendChild(app);
+        var tag = document.getElementById('buildTag');
+        if (tag) tag.textContent = 'نسخة ' + v;
+        document.documentElement.setAttribute('data-build', v);
+      }
+      fetch('./version.json?t=' + t, { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { load(d && d.build); })
+        .catch(function () { load(null); });
+    })();
+  </script>
 </body>
 </html>

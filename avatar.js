@@ -44,7 +44,17 @@ const OPEN = (side) => {
   return out;
 };
 
+const THUMB = (side) => {
+  const out = FIST(side);
+  out[`${side}HandThumb1`] = { local: [0, 0.35, 0] };
+  out[`${side}HandThumb2`] = { local: [0, 0, 0.1] };
+  return out;
+};
+
 const pose = (over) => ({ ...BASE, ...over });
+
+/** حركة قصيرة من إطارين أو تلاتة. */
+const A = (...frames) => frames.map(([over, dur]) => ({ to: pose(over), dur }));
 
 export const ANIMATIONS = {
   // أهلاً: إيد مرفوعة وبتلوّح
@@ -193,6 +203,107 @@ export const ANIMATIONS = {
     { to: pose({ LeftArm: { dir: [0.68, 0.6, 0.3] }, LeftForeArm: { dir: [0.35, 0.9, 0.15] }, RightArm: { dir: [-0.68, 0.6, 0.3] }, RightForeArm: { dir: [-0.35, 0.9, 0.15] }, ...OPEN('Left'), ...OPEN('Right') }), dur: 220 },
     { to: pose({}), dur: 430 },
   ],
+
+  // ================= كلمات مفردة =================
+  ana: A(
+    [{ RightArm: { dir: [-0.18, -0.82, 0.25] }, RightForeArm: { dir: [0.35, 0.45, 0.55] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }, 300],
+    [{ RightArm: { dir: [-0.16, -0.8, 0.28] }, RightForeArm: { dir: [0.3, 0.4, 0.62] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 260],
+    [{ RightArm: { dir: [-0.18, -0.82, 0.25] }, RightForeArm: { dir: [0.35, 0.45, 0.55] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }, 220]
+  ),
+  anta: A(
+    [{ RightArm: { dir: [-0.22, -0.6, 0.7] }, RightForeArm: { dir: [0.02, -0.05, 0.99] }, Head: { rot: [0.02, 0, 0] }, ...OPEN('Right') }, 300],
+    [{ RightArm: { dir: [-0.22, -0.62, 0.68] }, RightForeArm: { dir: [0.02, -0.18, 0.98] }, Head: { rot: [0.02, 0, 0] }, ...OPEN('Right') }, 240]
+  ),
+  eh: A(
+    [{ LeftArm: { dir: [0.42, -0.55, 0.45] }, LeftForeArm: { dir: [0.15, 0.35, 0.8] }, RightArm: { dir: [-0.42, -0.55, 0.45] }, RightForeArm: { dir: [-0.15, 0.35, 0.8] }, Spine2: { rot: [0.03, 0, 0] }, Head: { rot: [0.03, 0.05, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 320],
+    [{ LeftArm: { dir: [0.48, -0.45, 0.45] }, LeftForeArm: { dir: [0.2, 0.5, 0.75] }, RightArm: { dir: [-0.48, -0.45, 0.45] }, RightForeArm: { dir: [-0.2, 0.5, 0.75] }, Spine2: { rot: [0.05, 0, 0] }, Head: { rot: [0.06, 0.05, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 280]
+  ),
+  fein: A(
+    [{ RightArm: { dir: [-0.4, -0.4, 0.45] }, RightForeArm: { dir: [-0.05, 0.9, 0.25] }, RightHand: { rot: [0, 0, 0.25] }, Head: { rot: [0.03, 0.05, 0] }, ...OPEN('Right') }, 320],
+    [{ RightArm: { dir: [-0.4, -0.4, 0.45] }, RightForeArm: { dir: [-0.05, 0.9, 0.25] }, RightHand: { rot: [0, 0.3, -0.2] }, Head: { rot: [0.03, 0.05, 0] }, ...OPEN('Right') }, 260],
+    [{ RightArm: { dir: [-0.4, -0.4, 0.45] }, RightForeArm: { dir: [-0.05, 0.9, 0.25] }, RightHand: { rot: [0, -0.3, 0.25] }, Head: { rot: [0.03, 0.05, 0] }, ...OPEN('Right') }, 260]
+  ),
+  ayez: A(
+    [{ LeftArm: { dir: [0.35, -0.6, 0.55] }, LeftForeArm: { dir: [0.1, 0.1, 0.95] }, RightArm: { dir: [-0.35, -0.6, 0.55] }, RightForeArm: { dir: [-0.1, 0.1, 0.95] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
+    [{ LeftArm: { dir: [0.22, -0.75, 0.3] }, LeftForeArm: { dir: [-0.1, 0.35, 0.75] }, RightArm: { dir: [-0.22, -0.75, 0.3] }, RightForeArm: { dir: [0.1, 0.35, 0.75] }, Spine2: { rot: [0.05, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
+    [{ LeftArm: { dir: [0.35, -0.6, 0.55] }, LeftForeArm: { dir: [0.1, 0.1, 0.95] }, RightArm: { dir: [-0.35, -0.6, 0.55] }, RightForeArm: { dir: [-0.1, 0.1, 0.95] }, ...OPEN('Left'), ...OPEN('Right') }, 240]
+  ),
+  mesh: A(
+    [{ RightArm: { dir: [-0.2, -0.65, 0.45] }, RightForeArm: { dir: [0.35, 0.35, 0.75] }, RightHand: { rot: [0, 0, 0.6] }, Head: { rot: [0, 0.04, 0] }, ...OPEN('Right') }, 320],
+    [{ RightArm: { dir: [-0.55, -0.5, 0.4] }, RightForeArm: { dir: [-0.45, 0.3, 0.7] }, RightHand: { rot: [0, 0, 0.6] }, Head: { rot: [0, -0.05, 0] }, ...OPEN('Right') }, 280]
+  ),
+  kwayes: A(
+    [{ RightArm: { dir: [-0.32, -0.6, 0.45] }, RightForeArm: { dir: [-0.02, 0.5, 0.6] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0.03, 0, 0] }, ...THUMB('Right') }, 340],
+    [{ RightArm: { dir: [-0.34, -0.55, 0.5] }, RightForeArm: { dir: [-0.02, 0.65, 0.55] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0.05, 0, 0] }, ...THUMB('Right') }, 300]
+  ),
+  hader: A(
+    [{ RightArm: { dir: [-0.5, -0.35, 0.35] }, RightForeArm: { dir: [0.1, 0.9, 0.25] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 320],
+    [{ RightArm: { dir: [-0.5, -0.4, 0.32] }, RightForeArm: { dir: [0.1, 0.85, 0.3] }, Head: { rot: [0.14, 0, 0] }, ...OPEN('Right') }, 260],
+    [{ RightArm: { dir: [-0.5, -0.35, 0.35] }, RightForeArm: { dir: [0.1, 0.9, 0.25] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 220]
+  ),
+  momken: A(
+    [{ RightArm: { dir: [-0.35, -0.5, 0.6] }, RightForeArm: { dir: [0, 0.2, 0.95] }, RightHand: { rot: [0.3, 0, 0] }, Head: { rot: [0.02, 0.04, 0] }, ...OPEN('Right') }, 340],
+    [{ RightArm: { dir: [-0.3, -0.45, 0.68] }, RightForeArm: { dir: [0, 0.3, 0.92] }, RightHand: { rot: [0.45, 0, 0] }, Head: { rot: [0.04, 0.04, 0] }, ...OPEN('Right') }, 300]
+  ),
+  esm: A(
+    [{ RightArm: { dir: [-0.15, -0.8, 0.3] }, RightForeArm: { dir: [0.4, 0.4, 0.55] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }, 300],
+    [{ RightArm: { dir: [-0.13, -0.78, 0.34] }, RightForeArm: { dir: [0.3, 0.35, 0.65] }, Head: { rot: [0.06, 0, 0] }, ...OPEN('Right') }, 220],
+    [{ RightArm: { dir: [-0.15, -0.8, 0.3] }, RightForeArm: { dir: [0.4, 0.4, 0.55] }, Head: { rot: [0.04, 0, 0] }, ...OPEN('Right') }, 220]
+  ),
+  moya: A(
+    [{ RightArm: { dir: [-0.2, -0.7, 0.4] }, RightForeArm: { dir: [0.35, 0.75, 0.3] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0.06, 0, 0] }, ...OPEN('Right') }, 340],
+    [{ RightArm: { dir: [-0.18, -0.72, 0.42] }, RightForeArm: { dir: [0.25, 0.85, 0.25] }, RightHand: { rot: [0, 0, 0.1] }, Head: { rot: [0.1, 0, 0] }, ...OPEN('Right') }, 300]
+  ),
+  akl: A(
+    [{ RightArm: { dir: [-0.2, -0.75, 0.35] }, RightForeArm: { dir: [0.3, 0.65, 0.4] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 300],
+    [{ RightArm: { dir: [-0.18, -0.72, 0.4] }, RightForeArm: { dir: [0.22, 0.8, 0.3] }, Head: { rot: [0.09, 0, 0] }, ...OPEN('Right') }, 240],
+    [{ RightArm: { dir: [-0.2, -0.75, 0.35] }, RightForeArm: { dir: [0.3, 0.65, 0.4] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Right') }, 220],
+    [{ RightArm: { dir: [-0.18, -0.72, 0.4] }, RightForeArm: { dir: [0.22, 0.8, 0.3] }, Head: { rot: [0.09, 0, 0] }, ...OPEN('Right') }, 240]
+  ),
+  shoghl: A(
+    [{ LeftArm: { dir: [0.35, -0.55, 0.6] }, LeftForeArm: { dir: [-0.3, 0.3, 0.85] }, RightArm: { dir: [-0.35, -0.55, 0.6] }, RightForeArm: { dir: [0.3, 0.3, 0.85] }, ...FIST('Left'), ...FIST('Right') }, 320],
+    [{ LeftArm: { dir: [0.3, -0.5, 0.65] }, LeftForeArm: { dir: [-0.25, 0.4, 0.8] }, RightArm: { dir: [-0.3, -0.5, 0.65] }, RightForeArm: { dir: [0.25, 0.4, 0.8] }, ...FIST('Left'), ...FIST('Right') }, 260],
+    [{ LeftArm: { dir: [0.35, -0.55, 0.6] }, LeftForeArm: { dir: [-0.3, 0.3, 0.85] }, RightArm: { dir: [-0.35, -0.55, 0.6] }, RightForeArm: { dir: [0.3, 0.3, 0.85] }, ...FIST('Left'), ...FIST('Right') }, 240]
+  ),
+  wa2t: A(
+    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.35, 0.25, 0.8] }, RightArm: { dir: [-0.3, -0.6, 0.55] }, RightForeArm: { dir: [0.5, 0.35, 0.5] }, Head: { rot: [0.1, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
+    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.35, 0.25, 0.8] }, RightArm: { dir: [-0.28, -0.58, 0.58] }, RightForeArm: { dir: [0.45, 0.45, 0.5] }, Head: { rot: [0.12, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 280],
+    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.35, 0.25, 0.8] }, RightArm: { dir: [-0.3, -0.6, 0.55] }, RightForeArm: { dir: [0.5, 0.35, 0.5] }, Head: { rot: [0.1, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 240]
+  ),
+  kbeer: A(
+    [{ LeftArm: { dir: [0.5, -0.4, 0.5] }, LeftForeArm: { dir: [0.3, 0.35, 0.75] }, RightArm: { dir: [-0.5, -0.4, 0.5] }, RightForeArm: { dir: [-0.3, 0.35, 0.75] }, Head: { rot: [0.03, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300],
+    [{ LeftArm: { dir: [0.68, -0.2, 0.5] }, LeftForeArm: { dir: [0.45, 0.4, 0.65] }, RightArm: { dir: [-0.68, -0.2, 0.5] }, RightForeArm: { dir: [-0.45, 0.4, 0.65] }, Head: { rot: [0.06, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 320]
+  ),
+  soghayar: A(
+    [{ LeftArm: { dir: [0.5, -0.4, 0.5] }, LeftForeArm: { dir: [0.3, 0.35, 0.75] }, RightArm: { dir: [-0.5, -0.4, 0.5] }, RightForeArm: { dir: [-0.3, 0.35, 0.75] }, ...OPEN('Left'), ...OPEN('Right') }, 300],
+    [{ LeftArm: { dir: [0.22, -0.55, 0.6] }, LeftForeArm: { dir: [0.1, 0.45, 0.85] }, RightArm: { dir: [-0.22, -0.55, 0.6] }, RightForeArm: { dir: [-0.1, 0.45, 0.85] }, Head: { rot: [0.06, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 320]
+  ),
+  felous: A(
+    [{ RightArm: { dir: [-0.3, -0.6, 0.5] }, RightForeArm: { dir: [0.1, 0.35, 0.85] }, RightHand: { rot: [0, 0, 0.3] }, ...OPEN('Right') }, 300],
+    [{ RightArm: { dir: [-0.3, -0.6, 0.5] }, RightForeArm: { dir: [0.1, 0.45, 0.8] }, RightHand: { rot: [0, 0, -0.1] }, ...OPEN('Right') }, 240],
+    [{ RightArm: { dir: [-0.3, -0.6, 0.5] }, RightForeArm: { dir: [0.1, 0.35, 0.85] }, RightHand: { rot: [0, 0, 0.3] }, ...OPEN('Right') }, 240]
+  ),
+  doctor: A(
+    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.3, 0.25, 0.85] }, RightArm: { dir: [-0.3, -0.65, 0.5] }, RightForeArm: { dir: [0.55, 0.3, 0.45] }, Head: { rot: [0.12, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
+    [{ LeftArm: { dir: [0.25, -0.7, 0.5] }, LeftForeArm: { dir: [-0.3, 0.25, 0.85] }, RightArm: { dir: [-0.28, -0.62, 0.52] }, RightForeArm: { dir: [0.5, 0.4, 0.45] }, Head: { rot: [0.14, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300]
+  ),
+  beit: A(
+    [{ LeftArm: { dir: [0.3, -0.6, 0.55] }, LeftForeArm: { dir: [-0.35, 0.45, 0.7] }, RightArm: { dir: [-0.3, -0.6, 0.55] }, RightForeArm: { dir: [0.35, 0.45, 0.7] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 340],
+    [{ LeftArm: { dir: [0.26, -0.62, 0.58] }, LeftForeArm: { dir: [-0.3, 0.5, 0.72] }, RightArm: { dir: [-0.26, -0.62, 0.58] }, RightForeArm: { dir: [0.3, 0.5, 0.72] }, Head: { rot: [0.08, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300]
+  ),
+  shwaya: A(
+    [{ LeftArm: { dir: [0.3, -0.5, 0.6] }, LeftForeArm: { dir: [0.1, 0.4, 0.85] }, RightArm: { dir: [-0.3, -0.5, 0.6] }, RightForeArm: { dir: [-0.1, 0.4, 0.85] }, ...OPEN('Left'), ...OPEN('Right') }, 300],
+    [{ LeftArm: { dir: [0.18, -0.55, 0.65] }, LeftForeArm: { dir: [0.05, 0.5, 0.85] }, RightArm: { dir: [-0.18, -0.55, 0.65] }, RightForeArm: { dir: [-0.05, 0.5, 0.85] }, Head: { rot: [0.05, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300]
+  ),
+  naharda: A(
+    [{ LeftArm: { dir: [0.35, -0.55, 0.6] }, LeftForeArm: { dir: [0.1, 0.3, 0.9] }, RightArm: { dir: [-0.35, -0.55, 0.6] }, RightForeArm: { dir: [-0.1, 0.3, 0.9] }, ...OPEN('Left'), ...OPEN('Right') }, 300],
+    [{ LeftArm: { dir: [0.35, -0.65, 0.55] }, LeftForeArm: { dir: [0.1, 0.05, 0.95] }, RightArm: { dir: [-0.35, -0.65, 0.55] }, RightForeArm: { dir: [-0.1, 0.05, 0.95] }, Head: { rot: [0.08, 0, 0] }, ...OPEN('Left'), ...OPEN('Right') }, 300]
+  ),
+  bokra: A(
+    [{ RightArm: { dir: [-0.4, -0.5, 0.4] }, RightForeArm: { dir: [0.1, 0.6, 0.5] }, RightHand: { rot: [0, 0, 0.2] }, ...THUMB('Right') }, 320],
+    [{ RightArm: { dir: [-0.35, -0.35, 0.55] }, RightForeArm: { dir: [-0.1, 0.2, 0.9] }, RightHand: { rot: [0, 0, 0.2] }, Head: { rot: [0.04, 0, 0] }, ...THUMB('Right') }, 320]
+  ),
+
 };
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -228,6 +339,13 @@ const lerpPose = (a, b, e) => {
   }
   return out;
 };
+
+/** طول الحركة بالمللي ثانية — بيستخدمه التطبيق عشان يربط كلمة بكلمة. */
+export function animationDuration(id) {
+  const anim = ANIMATIONS[id];
+  if (!anim) return 0;
+  return anim.reduce((sum, s) => sum + (s.dur || 0), 0);
+}
 
 export function createAvatar(canvas, options = {}) {
   let renderer;

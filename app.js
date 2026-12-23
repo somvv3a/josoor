@@ -1,6 +1,7 @@
 // جسور — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS, matchPhrase } from './signs.js?v=2';
-import { createAvatar, ANIMATIONS } from './avatar.js?v=9';
+import { SIGNS } from './signs.js?v=20261223-1640';
+import { planFor } from './dictionary.js?v=20261223-1640';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1640';
 
 const $ = (id) => document.getElementById(id);
 
@@ -89,11 +90,39 @@ function playSign(sign, opts = {}) {
   if (opts.caption) setCaption(opts.caption);
 }
 
+let seqTimer = null;
+
+/**
+ * خطة الإشارة: جملة كاملة لو موجودة، وإلا كلمة كلمة بترتيب الكلام.
+ * مفيش قواعد لغة إشارة هنا، والكلمات اللي مش في القاموس بتتكتب بس.
+ */
+function playPlan(plan) {
+  if (!plan || !plan.items || !plan.items.length) return;
+  if (plan.phrase) {
+    playSign(plan.phrase);
+    return;
+  }
+  clearTimeout(seqTimer);
+  const items = plan.items;
+  let i = 0;
+  const stepOnce = () => {
+    if (i >= items.length) {
+      seqTimer = setTimeout(() => { captionSign.hidden = true; }, 1500);
+      return;
+    }
+    const item = items[i++];
+    avatar.play(item.sign);
+    showSignLabel(items.length > 1 ? `${item.label} · ${i}/${items.length}` : item.label);
+    const dur = Math.min(2600, (animationDuration(item.sign) || 900) + 240);
+    seqTimer = setTimeout(stepOnce, dur);
+  };
+  stepOnce();
+}
+
 function handleText(text, opts = {}) {
   if (!text || !text.trim()) return;
   if (opts.caption !== false) setCaption(text);
-  const sign = matchPhrase(text);
-  if (sign) playSign(sign);
+  playPlan(planFor(text));
 }
 
 /* ------------------------------------------------------------------ */
@@ -191,8 +220,7 @@ function buildRecognizer() {
     const text = (finalText || interim).trim();
     if (!text) return;
     setCaption(text, finalText ? 'final' : 'interim');
-    const sign = matchPhrase(text);
-    if (sign) playSign(sign);
+    playPlan(planFor(text));
   };
 
   r.onerror = (event) => {
@@ -500,9 +528,7 @@ typeForm.addEventListener('submit', (event) => {
   typeInput.value = '';
   if (state.mode === 'call') {
     speak(text);
-    const sign = matchPhrase(text);
-    if (sign) playSign(sign, { caption: text });
-    else setCaption(text);
+    playPlan(planFor(text));
   } else {
     handleText(text);
   }
@@ -574,6 +600,13 @@ if (test) {
         g.fillText('TEST CAM', 160, 330);
       }, 50);
       attachCam(c.captureStream(15));
+    } else if (kind === 'seqdemo') {
+      const demo = 'انا عايز مياه لو سمحت';
+      setCaption(demo);
+      playPlan(planFor(demo));
+    } else if (kind === 'seq') {
+      setCaption(value || '');
+      playPlan(planFor(value || ''));
     } else if (kind === 'speak') {
       setMode('call');
       captionYou.hidden = false;
