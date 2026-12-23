@@ -118,7 +118,7 @@
         </div>
       </div>
       <p class="footnote" id="footnote">نسخة تجريبية للعرض: الشخصية بتشير ٧١ كلمة وجملة من قاموس محدود، ومش ترجمة إشارة كاملة.</p>
-      <p class="buildline">الإصدار <span id="buildTag" dir="ltr"></span></p>
+      <p class="buildline">الإصدار <span id="buildTag" dir="ltr">1.0</span></p>
     </footer>
   </div>
 
@@ -168,6 +168,7 @@
         var tag = document.getElementById('buildTag');
         if (tag) tag.textContent = v;
         document.documentElement.setAttribute('data-build', v);
+        if (tag) tag.textContent = '1.0';
       }
       fetch('./version.json?t=' + t, { cache: 'no-store' })
         .then(function (r) { return r.json(); })
