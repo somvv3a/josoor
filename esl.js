@@ -1,6 +1,9 @@
 // تواصل — التعرف على الإشارة في المتصفح: MediaPipe للـ landmarks + Random Forest في JS.
 // مفيش سيرفر ومفيش رفع فيديو: كل حاجة بتشتغل على الجهاز.
 
+import { loadForest } from './forest.js?v=20261223-2100';
+import { normaliseFrame } from './normalisation.js?v=20261223-2100';
+
 const MP = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
 const POSE_MODEL =
   'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
@@ -12,16 +15,33 @@ export const POSE = 33;
 export const HAND = 21;
 export const CHUNKS = 10;       // نفس تقسيم التولكيت
 export const WINDOW_MS = 2500;  // طول مقطع الإشارة
-export const THRESHOLD = 0.4;   // أقل من كده = مش واضحة
+export const THRESHOLD = 0.35;  // أقل من كده = مش واضحة (SPEC §5)
 
 /* ------------------------------------------------------------------ */
 /* الموديل                                                             */
 /* ------------------------------------------------------------------ */
 
 export async function loadModel(url) {
-  const res = await fetch(url, { cache: 'force-cache' });
-  if (!res.ok) throw new Error('تعذر تحميل الموديل');
-  return compileModel(await res.json());
+  const forest = await loadForest(url);
+  return {
+    forest,
+    nTrees: forest.nTrees,
+    predictClip(segments) {
+      const good = segments.filter(Boolean);
+      if (!good.length) return { classIndex: 0, confidence: 0, scores: null };
+      const acc = new Float32Array(forest.nClasses);
+      for (const seg of good) {
+        const p = forest.predictProba(seg);
+        for (let i = 0; i < acc.length; i++) acc[i] += p[i];
+      }
+      let best = 0;
+      for (let i = 0; i < acc.length; i++) {
+        acc[i] /= good.length;
+        if (acc[i] > acc[best]) best = i;
+      }
+      return { classIndex: best, confidence: acc[best], scores: acc };
+    },
+  };
 }
 
 export function compileModel(json) {
@@ -64,7 +84,7 @@ export function chunkSegments(frames) {
   for (let s = 0; s < CHUNKS; s++) {
     const a = Math.floor((s * T) / CHUNKS);
     const b = Math.max(a + 1, Math.floor(((s + 1) * T) / CHUNKS));
-    const seg = frames.slice(a, b);
+    const seg = frames.slice(a, b).filter(Boolean);
     if (!seg.length) continue;
     const mean = new Float32Array(VEC);
     for (const f of seg) for (let i = 0; i < VEC; i++) mean[i] += f[i];
@@ -182,7 +202,7 @@ export async function createSignSession({ video, onStatus, onSign, onTick, onCov
       return;
     }
     const cover = coverageOf(pr, hr);
-    frames.push({ v: frameVector(pr, hr), c: cover });
+    frames.push({ v: frameVector(pr, hr), c: cover, n: normaliseFrame(pr.landmarks?.[0] || [], hr.landmarks || [], false) });
     onTick?.({ frames: frames.length, cover, left: Math.max(0, WINDOW_MS - (ts - windowStart)) });
     if (ts - windowStart < WINDOW_MS) return;
 
@@ -208,16 +228,16 @@ export async function createSignSession({ video, onStatus, onSign, onTick, onCov
 
     // بنتأكد إن الكتفين والإيدين باينين قبل أي توقع
     const n = captured.length || 1;
-    const shoulders = captured.filter((f) => f.c.shoulders).length / n;
-    const hands = captured.filter((f) => f.c.hands > 0).length / n;
-    if (shoulders < 0.6 || hands < 0.5) {
-      onCoverage?.({ shoulders, hands, ok: false });
+    const poseFrac = captured.filter((f) => f.n).length / n;
+    const handFrac = captured.filter((f) => f.c.hands > 0).length / n;
+    if (poseFrac < 0.5 || handFrac < 0.2) {
+      onCoverage?.({ shoulders: poseFrac, hands: handFrac, ok: false });
       onStatus?.('مش شايف إيديك. ابعد الموبايل وبيّن إيديك قدامك.');
       return;
     }
-    onCoverage?.({ shoulders, hands, ok: true });
+    onCoverage?.({ shoulders: poseFrac, hands: handFrac, ok: true });
 
-    const chunks = chunkMeans(captured.map((f) => f.v));
+    const chunks = chunkSegments(captured.map((f) => f.n));
     if (!chunks.length) return;
     const out = session.predict(chunks);
     if (out.confidence >= THRESHOLD) {
