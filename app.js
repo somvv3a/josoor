@@ -1,9 +1,9 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1800';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1800';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1800';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1800';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1800';
+import { SIGNS } from './signs.js?v=20261223-1810';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1810';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1810';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1810';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1810';
 
 const $ = (id) => document.getElementById(id);
 
@@ -576,8 +576,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1800');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1800');
+    const esl = await import('./esl.js?v=20261223-1810');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1810');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -605,13 +605,14 @@ function handleCameraSign(result) {
   const text = reply
     ? reply.text
     : meta
-      ? `شفت إشارتك: ${meta.ar}. الشخصية مش بتعرف تشيرها، اكتبها هنا أو إشير تاني.`
+      ? `شفت إشارتك: ${meta.ar}. ممكن تكتبها هنا؟`
       : DEFAULT_REPLY.text;
 
   captionYou.hidden = false;
   captionYou.textContent = meta ? `الكاميرا شافت: ${meta.ar} · ${pct}%` : `الكاميرا شافت إشارة · ${pct}%`;
   setCaption(text);
-  if (reply) playPlan(planFor(text));
+  // الشخصية بتتحرك في كل الحالات: الرد لو الإشارة معروفة، وأول كلمة في القاموس لو مش معروفة
+  playPlan(planFor(text));
   if (navigator.vibrate) navigator.vibrate(12);
   setRecogStatus(meta ? `آخر إشارة: ${meta.ar} · ${pct}%` : '');
 }
@@ -724,9 +725,17 @@ if (voiceBtn) {
 const signsBtn = $('signsBtn');
 if (signsBtn) {
   signsBtn.addEventListener('click', () => {
-    const strip = state.mode === 'call' ? callBoard : chips;
+    const isCall = state.mode === 'call';
+    const strip = isCall ? callBoard : chips;
+    // لو الكاميرا شغالة شرائح الجمل بتكون مخفية — الزر بيرجّعها
+    if (!isCall && chips) chips.hidden = false;
     if (strip && strip.scrollIntoView) {
       strip.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+    // وبيشير أول جملة على طول، عشان الزرار يعمل حاجة ظاهرة مش بس يمرّر
+    if (!isCall && chips) {
+      const first = chips.querySelector('.chip');
+      if (first) first.click();
     }
   });
 }
