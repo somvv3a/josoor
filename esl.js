@@ -15,7 +15,46 @@ export const POSE = 33;
 export const HAND = 21;
 export const CHUNKS = 10;       // نفس تقسيم التولكيت
 export const WINDOW_MS = 2500;  // طول مقطع الإشارة
-export const THRESHOLD = 0.35;  // أقل من كده = مش واضحة (SPEC §5)
+export const THRESHOLD = 0.35;  // قديم — سايبينه للتوافق بس، مش مستخدم في القرار
+/* قرار القراءة: كلمة مش بتطلع غير لو الموديل واثق وكمان ثابت.
+   أقل من ACCEPT_CONF أو الفرق عن التاني صغير = مفيش كلمة، بنطلب من المستخدم يقرّب. */
+export const ACCEPT_CONF = 0.55;    // أقل من كده مفيش كلمة خالص
+export const ACCEPT_MARGIN = 0.12;  // لازم تكون الأولانية سابقة التانية بالفرق ده
+export const CHUNK_AGREE = 0.6;     // ٦ من ١٠ مقاطع لازم يتفقوا على نفس الإشارة
+export const NEAR_CONF = 0.30;      // بين ده و ACCEPT_CONF: بنعرض المرشحين بدل كلمة
+
+/** ترتيب أعلى فئتين في متجه احتمالات. */
+export function topTwo(scores) {
+  let a = -1, b = -1;
+  for (let i = 0; i < scores.length; i++) {
+    if (a < 0 || scores[i] > scores[a]) { b = a; a = i; }
+    else if (b < 0 || scores[i] > scores[b]) { b = i; }
+  }
+  return [a, b];
+}
+
+/**
+ * قرار القراءة من احتمالات المقطع.
+ * @param {Float32Array} scores  احتمالات الموديل على المقطع كله (٥٦ فئة)
+ * @param {number[]} chunkTops  أعلى فئة لكل مقطع من العشرة
+ * @returns {{action:'accept'|'near'|'none', classIndex:number, confidence:number, margin:number, agree:number, candidates:{classIndex:number,confidence:number}[]}}
+ */
+export function decideReading(scores, chunkTops) {
+  const [first, second] = topTwo(scores);
+  const confidence = scores[first] || 0;
+  const margin = confidence - (second >= 0 ? scores[second] || 0 : 0);
+  const agree = chunkTops.length ? chunkTops.filter((c) => c === first).length / chunkTops.length : 0;
+  const candidates = [first, second]
+    .filter((i) => i >= 0)
+    .map((i) => ({ classIndex: i, confidence: scores[i] || 0 }));
+  if (confidence >= ACCEPT_CONF && margin >= ACCEPT_MARGIN && agree >= CHUNK_AGREE) {
+    return { action: 'accept', classIndex: first, confidence, margin, agree, candidates };
+  }
+  if (confidence >= NEAR_CONF) {
+    return { action: 'near', classIndex: first, confidence, margin, agree, candidates };
+  }
+  return { action: 'none', classIndex: first, confidence, margin, agree, candidates };
+}
 
 /* ------------------------------------------------------------------ */
 /* الموديل                                                             */
@@ -148,7 +187,7 @@ function getLandmarkers(onStatus) {
   return landmarkersPromise;
 }
 
-export async function createSignSession({ video, onStatus, onSign, onTick, onCoverage }) {
+export async function createSignSession({ video, onStatus, onSign, onNear, onTick, onCoverage }) {
   const { pose, hands } = await getLandmarkers(onStatus);
 
   let running = false;
@@ -232,7 +271,7 @@ export async function createSignSession({ video, onStatus, onSign, onTick, onCov
     const handFrac = captured.filter((f) => f.c.hands > 0).length / n;
     if (poseFrac < 0.5 || handFrac < 0.2) {
       onCoverage?.({ shoulders: poseFrac, hands: handFrac, ok: false });
-      onStatus?.('مش شايف إيديك. ابعد الموبايل وبيّن إيديك قدامك.');
+      onStatus?.('قرّب إيدك شوية وخلّي كتفك وإيديك في الكادر.');
       return;
     }
     onCoverage?.({ shoulders: poseFrac, hands: handFrac, ok: true });
@@ -240,11 +279,17 @@ export async function createSignSession({ video, onStatus, onSign, onTick, onCov
     const chunks = chunkSegments(captured.map((f) => f.n));
     if (!chunks.length) return;
     const out = session.predict(chunks);
-    if (out.confidence >= THRESHOLD) {
+    // ثبات داخل النافذة: كل مقطع لوحده بيرشّح إيه؟
+    const chunkTops = chunks.map((c) => session.predict([c]).classIndex);
+    const d = decideReading(out.scores, chunkTops);
+    if (d.action === 'accept') {
       cooldownUntil = ts + 3200;
-      onSign?.({ classIndex: out.classIndex, confidence: out.confidence, chunks: chunks.length, frames: captured.length, means: chunks });
+      onSign?.({ classIndex: d.classIndex, confidence: d.confidence, chunks: chunks.length, frames: captured.length, means: chunks });
+    } else if (d.action === 'near') {
+      cooldownUntil = ts + 1400;
+      onNear?.({ candidates: d.candidates, confidence: d.confidence, margin: d.margin, agree: d.agree });
     } else {
-      onStatus?.('مفيش إشارة واضحة… إشير تاني.');
+      onStatus?.('مش شايفة إشارة. قرّب إيدك وخلّي إيديك قدام الكاميرا.');
     }
   }
 

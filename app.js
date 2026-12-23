@@ -1,11 +1,11 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-2001';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2001';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2001';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-2001';
-import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2001';
-import { loadClips, clipUrl } from './clips.js?v=20261223-2001';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2001';
+import { SIGNS } from './signs.js?v=20261223-2247';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2247';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2247';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-2247';
+import { normalise as normaliseVec, addSampleChunks, taughtSigns, removeSign, taughtCount, trainingRows, trainForest, predictForest, saveForest, loadForest, measure } from './personal.js?v=20261223-2247';
+import { loadClips, clipUrl } from './clips.js?v=20261223-2247';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2247';
 
 const $ = (id) => document.getElementById(id);
 
@@ -648,12 +648,25 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-2001');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl_forest_small.bin?v=20261223-2001');
+    const esl = await import('./esl.js?v=20261223-2247');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl_forest_small.bin?v=20261223-2247');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
       onSign: handleCameraSign,
+      onNear: ({ candidates }) => {
+        const names = (candidates || [])
+          .map((c) => ESL_LABELS[c.classIndex])
+          .filter(Boolean)
+          .map((m) => m.ar);
+        if (names.length >= 2) {
+          setRecogStatus(`مش متأكد: ${names[0]} ولا ${names[1]}؟ قرّب إيدك وثبّت إشارتك ثانيتين.`);
+        } else if (names.length === 1) {
+          setRecogStatus(`يمكن ${names[0]}؟ قرّب إيدك ووريني تاني.`);
+        } else {
+          setRecogStatus('قرّب إيدك ووريني إيديك تاني.');
+        }
+      },
       onTick: ({ frames, cover }) => {
         updateGuide(cover);
         if (frames === 1) setRecogStatus('جاري التعرف… كمّل إشارتك.');
