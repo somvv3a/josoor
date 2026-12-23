@@ -1,11 +1,11 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1950';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1950';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1950';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1950';
-import { addSample, matchPersonal, taughtSigns, removeSign, taughtCount } from './personal.js?v=20261223-1950';
-import { loadClips, clipUrl } from './clips.js?v=20261223-1950';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1950';
+import { SIGNS } from './signs.js?v=20261223-2000';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-2000';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-2000';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-2000';
+import { addSample, matchPersonal, taughtSigns, removeSign, taughtCount } from './personal.js?v=20261223-2000';
+import { loadClips, clipUrl } from './clips.js?v=20261223-2000';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-2000';
 
 const $ = (id) => document.getElementById(id);
 
@@ -648,8 +648,8 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1950');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1950');
+    const esl = await import('./esl.js?v=20261223-2000');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-2000');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
@@ -673,11 +673,15 @@ function stopSignRecognition() {
   eslSession = null;
 }
 
+// المطابقة الشخصية (أقرب عيّنة) متوقفة عن قصد لحد ما الموديل الشخصي يوصل:
+// القياس عليها كان ٤٩.٨٪ بعيّنة واحدة و٦٣.٤٪ بخمس، ومش عايزين نستبدل نتيجة الموديل بنتيجة أضعف.
+// العيّنات بتتخزن زي ما هي، والتفعيل سطر واحد لما توصل المواصفات الجديدة.
+const PERSONAL_MATCH_ON = false;
+
 function handleCameraSign(result) {
-  // عيّناته هو الأول، والموديل الجاهز بديل
   let meta = ESL_LABELS[result.classIndex] || null;
   let conf = result.confidence || 0;
-  if (result.means && result.means.length) {
+  if (PERSONAL_MATCH_ON && result.means && result.means.length) {
     const mine = matchPersonal(result.means);
     if (mine) {
       const found = ESL_LABELS.find((l) => String(l.id) === String(mine.signId));
