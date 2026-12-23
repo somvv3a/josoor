@@ -43,6 +43,16 @@
           <p class="avatar-hint" id="avatarHint" hidden></p>
         </div>
         <video id="replyClip" class="reply-clip" playsinline muted preload="none" hidden></video>
+        <div class="frame-guide" id="frameGuide" hidden aria-hidden="true">
+          <svg viewBox="0 0 240 380" preserveAspectRatio="none">
+            <rect x="16" y="14" width="208" height="352" rx="28" fill="none" stroke="rgba(47,111,224,.38)" stroke-width="2" stroke-dasharray="7 7"/>
+            <circle cx="120" cy="96" r="42" fill="none" stroke="rgba(47,111,224,.38)" stroke-width="2" stroke-dasharray="7 7"/>
+            <rect x="50" y="178" width="48" height="62" rx="15" fill="none" stroke="rgba(47,111,224,.30)" stroke-width="2" stroke-dasharray="6 6"/>
+            <rect x="142" y="178" width="48" height="62" rx="15" fill="none" stroke="rgba(47,111,224,.30)" stroke-width="2" stroke-dasharray="6 6"/>
+          </svg>
+          <p class="frame-guide-text">ابعد الموبايل شوية وبيّن إيديك في النص</p>
+        </div>
+        <p class="see-badge" id="seeBadge" hidden></p>
         <div class="selfview" id="selfview" data-state="idle" role="button" tabindex="0" aria-label="تشغيل الكاميرا">
           <video id="selfcam" playsinline muted autoplay></video>
           <button class="selfview-empty" id="camBtn" type="button">

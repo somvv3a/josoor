@@ -110,13 +110,27 @@ function getLandmarkers(onStatus) {
   return landmarkersPromise;
 }
 
-export async function createSignSession({ video, onStatus, onSign, onTick }) {
+export async function createSignSession({ video, onStatus, onSign, onTick, onCoverage }) {
   const { pose, hands } = await getLandmarkers(onStatus);
 
   let running = false;
   let frames = [];
   let windowStart = 0;
   let cooldownUntil = 0;
+
+  function coverageOf(poseRes, handRes) {
+    const p = poseRes.landmarks && poseRes.landmarks[0];
+    const vis = (i) => !!(p && p[i] && (p[i].visibility === undefined || p[i].visibility > 0.5));
+    const hands = (handRes.landmarks || []).length;
+    const handPts = (handRes.landmarks || []).reduce((n, h) => n + h.length, 0);
+    return {
+      shoulders: vis(11) && vis(12),
+      wrists: vis(15) || vis(16),
+      hands,
+      handPts,
+      ok: vis(11) && vis(12) && hands > 0,
+    };
+  }
 
   function frameVector(poseRes, handRes) {
     const v = new Float32Array(VEC);
@@ -148,15 +162,28 @@ export async function createSignSession({ video, onStatus, onSign, onTick }) {
     } catch (e) {
       return;
     }
-    frames.push(frameVector(pr, hr));
-    onTick?.(frames.length, Math.max(0, WINDOW_MS - (ts - windowStart)));
+    const cover = coverageOf(pr, hr);
+    frames.push({ v: frameVector(pr, hr), c: cover });
+    onTick?.({ frames: frames.length, cover, left: Math.max(0, WINDOW_MS - (ts - windowStart)) });
     if (ts - windowStart < WINDOW_MS) return;
 
     const captured = frames;
     frames = [];
     windowStart = ts;
     if (ts < cooldownUntil) return;
-    const chunks = chunkMeans(captured);
+
+    // بنتأكد إن الكتفين والإيدين باينين قبل أي توقع
+    const n = captured.length || 1;
+    const shoulders = captured.filter((f) => f.c.shoulders).length / n;
+    const hands = captured.filter((f) => f.c.hands > 0).length / n;
+    if (shoulders < 0.6 || hands < 0.5) {
+      onCoverage?.({ shoulders, hands, ok: false });
+      onStatus?.('مش شايف إيديك. ابعد الموبايل وبيّن إيديك قدامك.');
+      return;
+    }
+    onCoverage?.({ shoulders, hands, ok: true });
+
+    const chunks = chunkMeans(captured.map((f) => f.v));
     if (!chunks.length) return;
     const out = session.predict(chunks);
     if (out.confidence >= THRESHOLD) {

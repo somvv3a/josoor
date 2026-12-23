@@ -1,10 +1,10 @@
 // تواصل — منطق الواجهة: تعرّف الكلام، الأفاتار، وضع المكالمة، الكاميرا.
-import { SIGNS } from './signs.js?v=20261223-1910';
-import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1910';
-import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1910';
-import { ESL_LABELS } from './esl-labels.js?v=20261223-1910';
-import { loadClips, clipUrl } from './clips.js?v=20261223-1910';
-import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1910';
+import { SIGNS } from './signs.js?v=20261223-1920';
+import { planFor, DICTIONARY } from './dictionary.js?v=20261223-1920';
+import { replyFor, DEFAULT_REPLY, REPLY_SIGNS } from './replies.js?v=20261223-1920';
+import { ESL_LABELS } from './esl-labels.js?v=20261223-1920';
+import { loadClips, clipUrl } from './clips.js?v=20261223-1920';
+import { createAvatar, ANIMATIONS, animationDuration } from './avatar.js?v=20261223-1920';
 
 const $ = (id) => document.getElementById(id);
 
@@ -369,6 +369,7 @@ function setCamState(next, message) {
   const label = camBtn.querySelector('span');
   if (label) label.innerHTML = CAM_TILE[next] || CAM_TILE.error;
   setRecogVisible(next === 'on' && state.mode !== 'call');
+  updateGuide({ ok: false });
   if (next === 'on' && state.mode !== 'call') startSignRecognition();
   else if (next !== 'on') stopSignRecognition();
   camNote(message);
@@ -525,6 +526,8 @@ function renderCallBoard() {
 
 const recogNote = $('recogNote');
 const speakToggle = $('speakToggle');
+const frameGuide = $('frameGuide');
+const seeBadge = $('seeBadge');
 const recogStrip = $('recogStrip');
 
 function signById(id) {
@@ -616,6 +619,22 @@ function setReplyMuted(muted) {
   }
 }
 
+/* --- دليل التأطير: بنوريه لحد ما الكتفين والإيدين يبانوا --- */
+
+function updateGuide(cover) {
+  const ok = !!(cover && cover.ok);
+  if (frameGuide) frameGuide.hidden = ok || selfview.dataset.state !== 'on';
+  if (seeBadge) {
+    if (selfview.dataset.state !== 'on') {
+      seeBadge.hidden = true;
+    } else {
+      seeBadge.hidden = false;
+      seeBadge.dataset.ok = ok ? '1' : '0';
+      seeBadge.textContent = ok ? 'شايف إيديك ✓' : 'مش شايف إيديك';
+    }
+  }
+}
+
 function setRecogStatus(message) {
   if (!recogNote) return;
   recogNote.hidden = !message;
@@ -628,13 +647,17 @@ async function startSignRecognition() {
   eslBusy = true;
   setRecogStatus('بنجهّز التعرف على الإشارة… أول مرة بتاخد ثواني.');
   try {
-    const esl = await import('./esl.js?v=20261223-1910');
-    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1910');
+    const esl = await import('./esl.js?v=20261223-1920');
+    if (!eslModel) eslModel = await esl.loadModel('./model/esl55.json?v=20261223-1920');
     eslSession = await esl.createSignSession({
       video: selfcam,
       onStatus: setRecogStatus,
       onSign: handleCameraSign,
-      onTick: (n) => { if (n === 1) setRecogStatus('جاري التعرف… كمّل إشارتك.'); },
+      onTick: ({ frames, cover }) => {
+        updateGuide(cover);
+        if (frames === 1) setRecogStatus('جاري التعرف… كمّل إشارتك.');
+      },
+      onCoverage: (c) => updateGuide(c),
     });
     await eslSession.start(eslModel);
   } catch (err) {
